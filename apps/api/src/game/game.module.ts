@@ -9,7 +9,7 @@ import { AuthModule } from "../auth/auth.module";
 
 @Module({
   imports: [PrismaModule, AuthModule],
-  controllers: [GameController, GameLobbyController],
+  controllers: [GameLobbyController, GameController],
   providers: [GameService, GameLobbyService, GameGateway],
 })
 export class GameModule {}
