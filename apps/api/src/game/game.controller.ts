@@ -1,29 +1,40 @@
-
 import {
   Controller,
   Get,
   Post,
   Param,
-  Body,
+  Req,
+  UseGuards,
 } from "@nestjs/common";
-
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { GameLobbyService } from "./game-lobby.service";
 import { GameService } from "./game.service";
-import { MakeMoveDto } from "./dto/make-move.dto";
 
 @Controller("games")
-export class GameController {
-  constructor(private readonly gameService: GameService) {}
+@UseGuards(JwtAuthGuard)
+export class GameLobbyController {
+  constructor(
+    private readonly gameLobbyService: GameLobbyService,
+    private readonly gameService: GameService,
+  ) {}
 
-  @Get(":id")
-  getGame(@Param("id") id: string) {
-    return this.gameService.getGame(id);
+  @Post()
+  createGame(@Req() req: any) {
+    return this.gameLobbyService.createGame(req.user.sub ?? req.user.id);
   }
 
-  @Post(":id/moves")
-  makeMove(
-    @Param("id") id: string,
-    @Body() dto: MakeMoveDto,
-  ) {
-    return this.gameService.makeMove(id, dto);
+  @Get("waiting")
+  getWaitingGames() {
+    return this.gameLobbyService.getWaitingGames();
+  }
+
+  @Post(":id/join")
+  joinGame(@Param("id") id: string, @Req() req: any) {
+    return this.gameLobbyService.joinGame(id, req.user.sub ?? req.user.id);
+  }
+
+  @Post(":id/resign")
+  resignGame(@Param("id") id: string, @Req() req: any) {
+    return this.gameService.resign(id, req.user.sub ?? req.user.id);
   }
 }

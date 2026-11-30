@@ -29,7 +29,8 @@ export class GameGateway implements OnGatewayConnection {
     try {
       const token =
         client.handshake.auth?.token ||
-        client.handshake.headers.authorization?.split(" ")[1];
+        client.handshake.headers.authorization?.split(" ")[1] ||
+        (client.handshake.query?.token as string);
       if (!token) {
         client.disconnect();
         return;
@@ -76,6 +77,23 @@ export class GameGateway implements OnGatewayConnection {
       return result;
     } catch (error: any) {
       throw new WsException(error.message || "Move failed");
+    }
+  }
+
+  @SubscribeMessage("resign")
+  async handleResign(
+    @MessageBody() data: { gameId: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    try {
+      const game = await this.gameService.resign(
+        data.gameId,
+        client.data.userId,
+      );
+      this.server.to(data.gameId).emit("gameFinished", game);
+      return game;
+    } catch (error: any) {
+      throw new WsException(error.message || "Resign failed");
     }
   }
 }

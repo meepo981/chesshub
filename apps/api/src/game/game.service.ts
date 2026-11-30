@@ -201,4 +201,97 @@ export class GameService {
       isGameOver,
     };
   }
+
+  async resign(gameId: string, userId: string) {
+    const game = await this.prisma.game.findUnique({
+      where: { id: gameId },
+      include: {
+        players: {
+          include: { user: true },
+        },
+      },
+    });
+
+    if (!game) {
+      throw new NotFoundException("Game not found");
+    }
+
+    if (game.status !== "ACTIVE") {
+      throw new BadRequestException("Game is not active");
+    }
+
+    const player = game.players.find((p) => p.userId === userId);
+    if (!player) {
+      throw new ForbiddenException("You are not a player in this game");
+    }
+
+    const result = player.color === "WHITE" ? "BLACK_WIN" : "WHITE_WIN";
+
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.game.updateMany({
+        where: { id: gameId, status: "ACTIVE" },
+        data: {
+          status: "FINISHED",
+          result,
+          finishedAt: new Date(),
+        },
+      });
+
+      if (locked.count === 0) {
+        throw new ConflictException("Game already finished");
+      }
+
+      if (game.players.length === 2) {
+        const white = game.players.find((p) => p.color === "WHITE")!;
+        const black = game.players.find((p) => p.color === "BLACK")!;
+        const delta = 15;
+
+        const whiteNew =
+          result === "WHITE_WIN"
+            ? white.user.rating + delta
+            : Math.max(100, white.user.rating - delta);
+        const blackNew =
+          result === "BLACK_WIN"
+            ? black.user.rating + delta
+            : Math.max(100, black.user.rating - delta);
+
+        await tx.user.update({
+          where: { id: white.userId },
+          data: { rating: whiteNew },
+        });
+        await tx.user.update({
+          where: { id: black.userId },
+          data: { rating: blackNew },
+        });
+
+        await tx.ratingHistory.createMany({
+          data: [
+            {
+              userId: white.userId,
+              gameId,
+              oldRating: white.user.rating,
+              newRating: whiteNew,
+            },
+            {
+              userId: black.userId,
+              gameId,
+              oldRating: black.user.rating,
+              newRating: blackNew,
+            },
+          ],
+        });
+      }
+
+      return tx.game.findUnique({
+        where: { id: gameId },
+        include: {
+          players: {
+            include: {
+              user: { select: { id: true, username: true, rating: true } },
+            },
+          },
+        },
+      });
+    });
+  }
 }
