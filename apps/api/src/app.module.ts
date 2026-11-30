@@ -6,6 +6,8 @@ import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { AuthModule } from "./auth/auth.module";
 import { GameModule } from './game/game.module';
+import { UsersModule } from "./users/users.module";
+
 
 
 @Module({
@@ -13,6 +15,7 @@ import { GameModule } from './game/game.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    UsersModule,
     GameModule,
     PrismaModule,
     AuthModule,
