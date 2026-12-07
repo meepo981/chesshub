@@ -13,35 +13,82 @@ import { MakeMoveDto } from "./dto/make-move.dto";
 export class GameService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getGame(gameId: string) {
-    const game = await this.prisma.game.findUnique({
-      where: { id: gameId },
-      include: {
-        players: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                username: true,
-                rating: true,
-              },
+
+async assertPlayerInGame(gameId: string, userId: string) {
+  const player = await this.prisma.gamePlayer.findFirst({
+    where: {
+      gameId,
+      userId,
+    },
+  });
+
+  if (!player) {
+    throw new ForbiddenException("You are not a player in this game");
+  }
+}
+
+
+private calculateElo(
+  whiteRating: number,
+  blackRating: number,
+  result: "WHITE_WIN" | "BLACK_WIN" | "DRAW",
+) {
+  const k = 32;
+
+  const expectedWhite =
+    1 / (1 + Math.pow(10, (blackRating - whiteRating) / 400));
+
+  const expectedBlack = 1 - expectedWhite;
+
+  const actualWhite =
+    result === "WHITE_WIN" ? 1 : result === "DRAW" ? 0.5 : 0;
+
+  const actualBlack = 1 - actualWhite;
+
+  return {
+    whiteNew: Math.max(
+      100,
+      Math.round(whiteRating + k * (actualWhite - expectedWhite)),
+    ),
+    blackNew: Math.max(
+      100,
+      Math.round(blackRating + k * (actualBlack - expectedBlack)),
+    ),
+  };
+}
+
+async getGame(gameId: string, userId: string) {
+  await this.assertPlayerInGame(gameId, userId);
+
+  const game = await this.prisma.game.findUnique({
+    where: { id: gameId },
+    include: {
+      players: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              rating: true,
             },
           },
         },
-        moves: {
-          orderBy: { moveNumber: "asc" },
-        },
       },
-    });
+      moves: {
+        orderBy: { moveNumber: "asc" },
+      },
+    },
+  });
 
-    if (!game) {
-      throw new NotFoundException("Game not found");
-    }
-
-    return game;
+  if (!game) {
+    throw new NotFoundException("Game not found");
   }
 
-  async makeMove(gameId: string, dto: MakeMoveDto, userId?: string) {
+  return game;
+}
+
+
+  async makeMove(gameId: string, dto: MakeMoveDto, userId: string) {
     const game = await this.prisma.game.findUnique({
       where: { id: gameId },
       include: {
@@ -61,16 +108,17 @@ export class GameService {
 
     const chess = new Chess(game.fen);
 
-    if (userId) {
-      const player = game.players.find((p) => p.userId === userId);
-      if (!player) {
-        throw new ForbiddenException("You are not a player in this game");
-      }
-      const expectedColor = chess.turn() === "w" ? "WHITE" : "BLACK";
-      if (player.color !== expectedColor) {
-        throw new ForbiddenException("Not your turn");
-      }
-    }
+  const player = game.players.find((p) => p.userId === userId);
+
+  if (!player) {
+    throw new ForbiddenException("You are not a player in this game");
+  }
+
+  const expectedColor = chess.turn() === "w" ? "WHITE" : "BLACK";
+
+  if (player.color !== expectedColor) {
+    throw new ForbiddenException("Not your turn");
+  }
 
     let move;
     try {
@@ -141,18 +189,11 @@ export class GameService {
         const black = game.players.find((p) => p.color === "BLACK")!;
 
         const delta = result === "DRAW" ? 0 : 15;
-        const whiteNew =
-          result === "WHITE_WIN"
-            ? white.user.rating + delta
-            : result === "BLACK_WIN"
-              ? Math.max(100, white.user.rating - delta)
-              : white.user.rating;
-        const blackNew =
-          result === "BLACK_WIN"
-            ? black.user.rating + delta
-            : result === "WHITE_WIN"
-              ? Math.max(100, black.user.rating - delta)
-              : black.user.rating;
+        const { whiteNew, blackNew } = this.calculateElo(
+          white.user.rating,
+          black.user.rating,
+          result,
+        );
 
         await tx.user.update({
           where: { id: white.userId },
@@ -246,14 +287,11 @@ export class GameService {
         const black = game.players.find((p) => p.color === "BLACK")!;
         const delta = 15;
 
-        const whiteNew =
-          result === "WHITE_WIN"
-            ? white.user.rating + delta
-            : Math.max(100, white.user.rating - delta);
-        const blackNew =
-          result === "BLACK_WIN"
-            ? black.user.rating + delta
-            : Math.max(100, black.user.rating - delta);
+        const { whiteNew, blackNew } = this.calculateElo(
+          white.user.rating,
+          black.user.rating,
+          result,
+        );
 
         await tx.user.update({
           where: { id: white.userId },
