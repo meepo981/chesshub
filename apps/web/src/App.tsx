@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
-import { apiRequest } from "./api";
+import { Chess } from "chess.js";
 import { ChessBoard } from "./ChessBoard";
+import { API_URL, apiRequest } from "./api";
 import "./App.css";
+
 
 type Tab = "lobby" | "game" | "leaderboard" | "profile" | "admin";
 
@@ -55,7 +57,7 @@ export function App() {
   useEffect(() => {
     if (!token || !activeGame?.id) return;
 
-    const socket = io("http://localhost:3000", {
+    const socket = io(API_URL, {
       auth: { token },
     });
     socketRef.current = socket;
@@ -190,12 +192,17 @@ export function App() {
   if (!token) {
     return (
       <div className="card auth-box">
-        <h2 style={{ marginBottom: 16 }}>
-          ♟ ChessHub — {isRegister ? "Регистрация" : "Вход"}
+        <h2 style={{ marginBottom: 4 }}>
+          ♞ Chess<span style={{ color: "#629924" }}>Hub</span>
         </h2>
+        <p className="auth-subtitle">
+          {isRegister
+            ? "Создайте аккаунт для рейтинговых онлайн-партий"
+            : "Войдите в аккаунт, чтобы начать игру"}
+        </p>
         {error && <div className="error">{error}</div>}
         <form onSubmit={handleAuth}>
-          <label>Email</label>
+          <label className="input-label">Email</label>
           <input
             className="input"
             type="email"
@@ -206,7 +213,7 @@ export function App() {
           />
           {isRegister && (
             <>
-              <label>Никнейм</label>
+              <label className="input-label">Никнейм</label>
               <input
                 className="input"
                 required
@@ -216,7 +223,7 @@ export function App() {
               />
             </>
           )}
-          <label>Пароль</label>
+          <label className="input-label">Пароль</label>
           <input
             className="input"
             type="password"
@@ -227,10 +234,10 @@ export function App() {
           />
           <button
             className="btn btn-primary"
-            style={{ width: "100%", marginTop: 6 }}
+            style={{ width: "100%", marginTop: 4, padding: "10px" }}
             type="submit"
           >
-            {isRegister ? "Зарегистрироваться" : "Войти"}
+            {isRegister ? "Зарегистрироваться" : "Войти в ChessHub"}
           </button>
         </form>
         <button
@@ -245,28 +252,76 @@ export function App() {
   }
 
   const myPlayer = activeGame?.players?.find((p: any) => p.userId === user?.id);
+  const topPlayer =
+    myPlayer?.color === "BLACK"
+      ? activeGame?.players?.find((p: any) => p.color === "WHITE")
+      : activeGame?.players?.find((p: any) => p.color === "BLACK");
+  const bottomPlayer =
+    myPlayer?.color === "BLACK"
+      ? activeGame?.players?.find((p: any) => p.color === "BLACK")
+      : activeGame?.players?.find((p: any) => p.color === "WHITE");
+
+  const currentTurnColor = activeGame?.fen
+    ? new Chess(activeGame.fen).turn() === "w"
+      ? "WHITE"
+      : "BLACK"
+    : "WHITE";
+
+  const lastMove =
+    activeGame?.moves?.length > 0
+      ? activeGame.moves[activeGame.moves.length - 1]
+      : null;
+
+  // Group moves into pairs (1. e4 e5)
+  const movePairs: Array<{ num: number; white?: string; black?: string }> = [];
+  if (activeGame?.moves) {
+    for (let i = 0; i < activeGame.moves.length; i += 2) {
+      movePairs.push({
+        num: Math.floor(i / 2) + 1,
+        white: activeGame.moves[i]?.san,
+        black: activeGame.moves[i + 1]?.san,
+      });
+    }
+  }
 
   return (
     <div>
       <nav className="navbar">
-        <div className="logo">♟ ChessHub</div>
+        <div className="logo" onClick={() => setTab("lobby")}>
+          ♞ Chess<span>Hub</span>
+        </div>
         <div className="nav-links">
-          <button className="btn" onClick={() => setTab("lobby")}>
+          <button
+            className={`btn ${tab === "lobby" ? "active-tab" : ""}`}
+            onClick={() => setTab("lobby")}
+          >
             Лобби
           </button>
           {activeGame && (
-            <button className="btn" onClick={() => setTab("game")}>
-              Текущая партия
+            <button
+              className={`btn ${tab === "game" ? "active-tab" : ""}`}
+              onClick={() => setTab("game")}
+            >
+              ⚔ Текущая партия
             </button>
           )}
-          <button className="btn" onClick={() => setTab("leaderboard")}>
+          <button
+            className={`btn ${tab === "leaderboard" ? "active-tab" : ""}`}
+            onClick={() => setTab("leaderboard")}
+          >
             Рейтинг
           </button>
-          <button className="btn" onClick={() => setTab("profile")}>
-            Профиль ({user?.username} · {user?.rating})
+          <button
+            className={`btn ${tab === "profile" ? "active-tab" : ""}`}
+            onClick={() => setTab("profile")}
+          >
+            {user?.username} ({user?.rating})
           </button>
           {user?.role === "ADMIN" && (
-            <button className="btn btn-primary" onClick={() => setTab("admin")}>
+            <button
+              className={`btn ${tab === "admin" ? "active-tab" : ""}`}
+              onClick={() => setTab("admin")}
+            >
               Админ-панель
             </button>
           )}
@@ -281,11 +336,16 @@ export function App() {
 
         {tab === "lobby" && (
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <h2>Игровое лобби</h2>
+            <div className="card-header">
+              <div>
+                <h2>Игровое лобби</h2>
+                <p style={{ color: "#bababa", fontSize: 13.5, marginTop: 4 }}>
+                  Присоединяйтесь к ожидающему сопернику или создайте свой вызов
+                </p>
+              </div>
               <div style={{ display: "flex", gap: 10 }}>
                 <button className="btn" onClick={loadWaiting}>
-                  Обновить
+                  ↻ Обновить
                 </button>
                 <button className="btn btn-primary" onClick={createGame}>
                   + Создать партию
@@ -293,116 +353,187 @@ export function App() {
               </div>
             </div>
 
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ID партии</th>
-                  <th>Создатель (Белые)</th>
-                  <th>Рейтинг</th>
-                  <th>Статус</th>
-                  <th>Действие</th>
-                </tr>
-              </thead>
-              <tbody>
-                {waitingGames.map((g) => (
-                  <tr key={g.id}>
-                    <td>{g.id.slice(0, 8)}...</td>
-                    <td>{g.players[0]?.user?.username}</td>
-                    <td>{g.players[0]?.user?.rating}</td>
-                    <td>
-                      <span className={`badge ${g.status}`}>{g.status}</span>
-                    </td>
-                    <td>
-                      {g.players[0]?.userId !== user?.id ? (
-                        <button
-                          className="btn btn-primary"
-                          onClick={() => joinGame(g.id)}
-                        >
-                          Играть (Чёрные)
-                        </button>
-                      ) : (
-                        <button
-                          className="btn"
-                          onClick={() => {
-                            setActiveGame(g);
-                            setTab("game");
-                          }}
-                        >
-                          Открыть
-                        </button>
-                      )}
-                    </td>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID партии</th>
+                    <th>Создатель (Белые)</th>
+                    <th>Рейтинг</th>
+                    <th>Статус</th>
+                    <th>Действие</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {waitingGames.map((g) => (
+                    <tr key={g.id}>
+                      <td style={{ fontFamily: "monospace", color: "#bababa" }}>
+                        #{g.id.slice(0, 8)}
+                      </td>
+                      <td>
+                        <b>{g.players[0]?.user?.username}</b>
+                      </td>
+                      <td>
+                        <span className="rating-pill">
+                          {g.players[0]?.user?.rating}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${g.status}`}>{g.status}</span>
+                      </td>
+                      <td>
+                        {g.players[0]?.userId !== user?.id ? (
+                          <button
+                            className="btn btn-primary"
+                            onClick={() => joinGame(g.id)}
+                          >
+                            Играть (Чёрные)
+                          </button>
+                        ) : (
+                          <button
+                            className="btn"
+                            onClick={() => {
+                              setActiveGame(g);
+                              setTab("game");
+                            }}
+                          >
+                            Открыть доску
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {tab === "game" && activeGame && (
           <div className="card game-layout">
-            <ChessBoard
-              fen={activeGame.fen}
-              playerColor={myPlayer?.color ?? null}
-              disabled={activeGame.status !== "ACTIVE"}
-              onMove={handleMove}
-            />
+            <div className="board-column">
+              {/* Top Player Bar */}
+              <div
+                className={`player-bar ${
+                  activeGame.status === "ACTIVE" &&
+                  topPlayer?.color === currentTurnColor
+                    ? "active-turn"
+                    : ""
+                }`}
+              >
+                <div className="player-info">
+                  <span
+                    className={`color-dot ${
+                      topPlayer?.color ??
+                      (myPlayer?.color === "BLACK" ? "WHITE" : "BLACK")
+                    }`}
+                  />
+                  <span>
+                    {topPlayer?.user?.username ?? "Ожидание соперника..."}
+                  </span>
+                  {topPlayer?.user?.rating && (
+                    <span className="rating-pill">
+                      {topPlayer.user.rating}
+                    </span>
+                  )}
+                </div>
+                {activeGame.status === "ACTIVE" &&
+                  topPlayer?.color === currentTurnColor && (
+                    <span className="turn-tag">● Ход соперника</span>
+                  )}
+              </div>
 
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <ChessBoard
+                fen={activeGame.fen}
+                playerColor={myPlayer?.color ?? null}
+                disabled={activeGame.status !== "ACTIVE"}
+                lastMove={lastMove}
+                onMove={handleMove}
+              />
+
+              {/* Bottom Player Bar */}
+              <div
+                className={`player-bar ${
+                  activeGame.status === "ACTIVE" &&
+                  bottomPlayer?.color === currentTurnColor
+                    ? "active-turn"
+                    : ""
+                }`}
+              >
+                <div className="player-info">
+                  <span
+                    className={`color-dot ${bottomPlayer?.color ?? "WHITE"}`}
+                  />
+                  <span>{bottomPlayer?.user?.username ?? "Белые"}</span>
+                  {bottomPlayer?.user?.rating && (
+                    <span className="rating-pill">
+                      {bottomPlayer.user.rating}
+                    </span>
+                  )}
+                </div>
+                {activeGame.status === "ACTIVE" &&
+                  bottomPlayer?.color === currentTurnColor && (
+                    <span className="turn-tag">● Ваш ход</span>
+                  )}
+              </div>
+            </div>
+
+            {/* Right Info & Moves Panel */}
+            <div className="side-panel">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
                 <h3>Партия #{activeGame.id.slice(0, 8)}</h3>
                 <span className={`badge ${activeGame.status}`}>
                   {activeGame.status}
                 </span>
               </div>
 
-              <p style={{ margin: "12px 0", fontSize: 14 }}>
-                Ваш цвет: <b>{myPlayer?.color ?? "Наблюдатель"}</b>
+              <p style={{ fontSize: 13.5, color: "#bababa" }}>
+                Перетащите фигуру мышкой или нажмите на неё и выберите клетку.
               </p>
 
-              <div style={{ marginBottom: 12 }}>
-                {activeGame.players?.map((p: any) => (
-                  <div key={p.id} style={{ fontSize: 14, marginBottom: 4 }}>
-                    {p.color === "WHITE" ? "⚪" : "⚫"} {p.user.username} (
-                    {p.user.rating})
-                  </div>
-                ))}
-              </div>
-
               {activeGame.status === "WAITING" && (
-                <button className="btn" onClick={refreshGame}>
-                  Проверить подключение соперника
+                <button className="btn btn-primary" onClick={refreshGame}>
+                  ↻ Проверить подключение соперника
                 </button>
               )}
 
               {activeGame.status === "ACTIVE" && myPlayer && (
                 <button className="btn btn-danger" onClick={handleResign}>
-                  Сдаться
+                  🏳 Сдаться
                 </button>
               )}
 
               {activeGame.result && (
-                <div
-                  style={{
-                    marginTop: 12,
-                    padding: 10,
-                    background: "#0f172a",
-                    borderRadius: 6,
-                  }}
-                >
-                  Результат: <b>{activeGame.result}</b>
+                <div className="result-banner">
+                  Партия завершена: <b>{activeGame.result}</b>
                 </div>
               )}
 
-              <h4 style={{ marginTop: 16 }}>История ходов</h4>
-              <div className="moves-list">
-                {activeGame.moves?.length
-                  ? activeGame.moves.map((m: any) => (
-                      <div key={m.id}>
-                        {m.moveNumber}. {m.san} ({m.fromSquare} → {m.toSquare})
+              <div>
+                <h4 style={{ marginBottom: 8, fontSize: 14 }}>
+                  Нотация партии (SAN)
+                </h4>
+                <div className="moves-table">
+                  {movePairs.length ? (
+                    movePairs.map((pair) => (
+                      <div key={pair.num} className="move-row">
+                        <span className="move-num">{pair.num}.</span>
+                        <span>{pair.white ?? ""}</span>
+                        <span>{pair.black ?? ""}</span>
                       </div>
                     ))
-                  : "Ходов пока нет"}
+                  ) : (
+                    <div style={{ color: "#888", padding: 6 }}>
+                      Сделайте первый ход белыми...
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -410,29 +541,39 @@ export function App() {
 
         {tab === "leaderboard" && (
           <div className="card">
-            <h2>Таблица лидеров (Всего: {leaderboard.total})</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Игрок</th>
-                  <th>Роль</th>
-                  <th>Рейтинг</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leaderboard.items.map((u: any, idx: number) => (
-                  <tr key={u.id}>
-                    <td>{(leaderboard.page - 1) * 10 + idx + 1}</td>
-                    <td>{u.username}</td>
-                    <td>{u.role}</td>
-                    <td>
-                      <b>{u.rating}</b>
-                    </td>
+            <div className="card-header">
+              <h2>Таблица лидеров (Всего игроков: {leaderboard.total})</h2>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Игрок</th>
+                    <th>Роль</th>
+                    <th>Рейтинг Эло</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {leaderboard.items.map((u: any, idx: number) => (
+                    <tr key={u.id}>
+                      <td style={{ color: "#bababa" }}>
+                        {(leaderboard.page - 1) * 10 + idx + 1}
+                      </td>
+                      <td>
+                        <b>{u.username}</b>
+                      </td>
+                      <td>
+                        <span className="badge">{u.role}</span>
+                      </td>
+                      <td>
+                        <span className="rating-pill">{u.rating}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="pagination">
               <button
                 className="btn"
@@ -442,7 +583,8 @@ export function App() {
                 ← Назад
               </button>
               <span>
-                Страница {leaderboard.page} из {leaderboard.totalPages}
+                Страница <b>{leaderboard.page}</b> из{" "}
+                <b>{leaderboard.totalPages}</b>
               </span>
               <button
                 className="btn"
@@ -457,73 +599,104 @@ export function App() {
 
         {tab === "profile" && user && (
           <div className="card">
-            <h2>
-              Профиль: {user.username} (Рейтинг: {user.rating})
-            </h2>
-            <h3 style={{ marginTop: 18 }}>История изменения рейтинга</h3>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Партия</th>
-                  <th>Было</th>
-                  <th>Стало</th>
-                  <th>Дата</th>
-                </tr>
-              </thead>
-              <tbody>
-                {user.ratingHistory?.map((h: any) => (
-                  <tr key={h.id}>
-                    <td>{h.gameId.slice(0, 8)}...</td>
-                    <td>{h.oldRating}</td>
-                    <td>
-                      <b>{h.newRating}</b>
-                    </td>
-                    <td>{new Date(h.createdAt).toLocaleString()}</td>
+            <div className="card-header">
+              <h2>
+                Профиль: {user.username}{" "}
+                <span className="rating-pill" style={{ fontSize: 15 }}>
+                  {user.rating} Elo
+                </span>
+              </h2>
+            </div>
+            <h3 style={{ marginBottom: 12, fontSize: 16 }}>
+              История изменения рейтинга
+            </h3>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Партия</th>
+                    <th>Было</th>
+                    <th>Стало</th>
+                    <th>Изменение</th>
+                    <th>Дата</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {user.ratingHistory?.map((h: any) => {
+                    const diff = h.newRating - h.oldRating;
+                    return (
+                      <tr key={h.id}>
+                        <td style={{ fontFamily: "monospace" }}>
+                          #{h.gameId.slice(0, 8)}
+                        </td>
+                        <td>{h.oldRating}</td>
+                        <td>
+                          <b>{h.newRating}</b>
+                        </td>
+                        <td
+                          style={{
+                            color: diff >= 0 ? "#9ce04b" : "#f87171",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {diff >= 0 ? `+${diff}` : diff}
+                        </td>
+                        <td style={{ color: "#bababa" }}>
+                          {new Date(h.createdAt).toLocaleString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {tab === "admin" && (
           <div className="card">
-            <h2>Админ-панель — Все партии ({adminGames.total})</h2>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Статус</th>
-                  <th>Результат</th>
-                  <th>Игроки</th>
-                  <th>Управление</th>
-                </tr>
-              </thead>
-              <tbody>
-                {adminGames.items.map((g: any) => (
-                  <tr key={g.id}>
-                    <td>{g.id.slice(0, 8)}...</td>
-                    <td>
-                      <span className={`badge ${g.status}`}>{g.status}</span>
-                    </td>
-                    <td>{g.result ?? "—"}</td>
-                    <td>
-                      {g.players.map((p: any) => p.user.username).join(" vs ")}
-                    </td>
-                    <td>
-                      {(g.status === "WAITING" || g.status === "ACTIVE") && (
-                        <button
-                          className="btn btn-danger"
-                          onClick={() => cancelAdminGame(g.id)}
-                        >
-                          Отменить
-                        </button>
-                      )}
-                    </td>
+            <div className="card-header">
+              <h2>Админ-панель — Все партии ({adminGames.total})</h2>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Статус</th>
+                    <th>Результат</th>
+                    <th>Игроки</th>
+                    <th>Управление</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {adminGames.items.map((g: any) => (
+                    <tr key={g.id}>
+                      <td style={{ fontFamily: "monospace" }}>
+                        #{g.id.slice(0, 8)}
+                      </td>
+                      <td>
+                        <span className={`badge ${g.status}`}>{g.status}</span>
+                      </td>
+                      <td>{g.result ?? "—"}</td>
+                      <td>
+                        {g.players.map((p: any) => p.user.username).join(" vs ")}
+                      </td>
+                      <td>
+                        {(g.status === "WAITING" || g.status === "ACTIVE") && (
+                          <button
+                            className="btn btn-danger"
+                            onClick={() => cancelAdminGame(g.id)}
+                          >
+                            Отменить
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="pagination">
               <button
                 className="btn"
@@ -533,7 +706,8 @@ export function App() {
                 ← Назад
               </button>
               <span>
-                Страница {adminGames.page} из {adminGames.totalPages}
+                Страница <b>{adminGames.page}</b> из{" "}
+                <b>{adminGames.totalPages}</b>
               </span>
               <button
                 className="btn"

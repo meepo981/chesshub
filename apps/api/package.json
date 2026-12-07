@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "type": "commonjs",
   "scripts": {
+    
     "build": "nest build",
     "seed": "tsx prisma/seed.ts",
     "deploy": "nest deploy",
@@ -14,7 +15,7 @@
     "start": "nest start --env-file .env",
     "start:dev": "nest start --watch --env-file .env",
     "start:debug": "nest start --debug --watch --env-file .env",
-    "start:prod": "node dist/main",
+    "start:prod": "npx prisma migrate deploy && node dist/main",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
