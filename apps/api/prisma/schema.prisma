@@ -41,6 +41,8 @@ model User {
 
   games         GamePlayer[]
   ratingHistory RatingHistory[]
+
+  @@index([rating(sort: Desc)])
 }
 
 model Game {
@@ -55,6 +57,8 @@ model Game {
 
   players GamePlayer[]
   moves   Move[]
+
+  @@index([status, createdAt])
 }
 
 model GamePlayer {

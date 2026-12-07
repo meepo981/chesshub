@@ -1,20 +1,14 @@
-
-import { NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module";
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
-  app.enableCors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  });
+  configureApp(app);
+  app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 3000);
-
-  console.log("ChessHub API started!");
+  console.log('ChessHub API started!');
 }
 
 bootstrap();

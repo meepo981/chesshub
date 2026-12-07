@@ -1,4 +1,3 @@
-
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -7,18 +6,31 @@ import {
   ConnectedSocket,
   OnGatewayConnection,
   WsException,
-} from "@nestjs/websockets";
-
-import { Server, Socket } from "socket.io";
-import { JwtService } from "@nestjs/jwt";
-import { GameService } from "./game.service";
+} from '@nestjs/websockets';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { Server, Socket } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
+import { GameService } from './game.service';
+import { GameIdDto } from './dto/game-id.dto';
+import { MakeMoveWsDto } from './dto/make-move-ws.dto';
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
     credentials: true,
   },
 })
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    transform: true,
+    exceptionFactory: (errors) =>
+      new WsException(
+        errors.flatMap((e) => Object.values(e.constraints ?? {})).join('; ') ||
+          'Invalid payload',
+      ),
+  }),
+)
 export class GameGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
@@ -30,10 +42,10 @@ export class GameGateway implements OnGatewayConnection {
 
   async handleConnection(client: Socket) {
     try {
+      // Токен лише в handshake.auth або заголовку: у query він потрапляє в логи.
       const token =
         client.handshake.auth?.token ||
-        client.handshake.headers.authorization?.split(" ")[1] ||
-        (client.handshake.query?.token as string);
+        client.handshake.headers.authorization?.split(' ')[1];
 
       if (!token) {
         client.disconnect();
@@ -54,65 +66,50 @@ export class GameGateway implements OnGatewayConnection {
     }
   }
 
-  @SubscribeMessage("joinGame")
+  @SubscribeMessage('joinGame')
   async handleJoinGame(
-    @MessageBody() data: { gameId: string },
+    @MessageBody() data: GameIdDto,
     @ConnectedSocket() client: Socket,
   ) {
     try {
-      if (!client.data.userId || !data?.gameId) {
-        throw new WsException("Invalid user or game");
+      if (!client.data.userId) {
+        throw new WsException('Unauthorized');
       }
 
       await this.gameService.assertPlayerInGame(
         data.gameId,
         client.data.userId,
       );
-
       await client.join(data.gameId);
 
-      return {
-        event: "joinedGame",
-        data: { gameId: data.gameId },
-      };
+      return { event: 'joinedGame', data: { gameId: data.gameId } };
     } catch (error: any) {
-      throw new WsException(error.message || "Cannot join game");
+      throw new WsException(error.message || 'Cannot join game');
     }
   }
 
-  @SubscribeMessage("makeMove")
+  @SubscribeMessage('makeMove')
   async handleMakeMove(
-    @MessageBody()
-    data: {
-      gameId: string;
-      from: string;
-      to: string;
-      promotion?: string;
-    },
+    @MessageBody() data: MakeMoveWsDto,
     @ConnectedSocket() client: Socket,
   ) {
     try {
       const result = await this.gameService.makeMove(
         data.gameId,
-        {
-          from: data.from,
-          to: data.to,
-          promotion: data.promotion,
-        },
+        { from: data.from, to: data.to, promotion: data.promotion },
         client.data.userId,
       );
 
-      this.server.to(data.gameId).emit("moveMade", result);
-
+      this.server.to(data.gameId).emit('moveMade', result);
       return result;
     } catch (error: any) {
-      throw new WsException(error.message || "Move failed");
+      throw new WsException(error.message || 'Move failed');
     }
   }
 
-  @SubscribeMessage("resign")
+  @SubscribeMessage('resign')
   async handleResign(
-    @MessageBody() data: { gameId: string },
+    @MessageBody() data: GameIdDto,
     @ConnectedSocket() client: Socket,
   ) {
     try {
@@ -121,11 +118,10 @@ export class GameGateway implements OnGatewayConnection {
         client.data.userId,
       );
 
-      this.server.to(data.gameId).emit("gameFinished", game);
-
+      this.server.to(data.gameId).emit('gameFinished', game);
       return game;
     } catch (error: any) {
-      throw new WsException(error.message || "Resign failed");
+      throw new WsException(error.message || 'Resign failed');
     }
   }
 }

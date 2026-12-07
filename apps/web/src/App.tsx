@@ -15,6 +15,7 @@ export function App() {
   const [user, setUser] = useState<any>(null);
   const [tab, setTab] = useState<Tab>("lobby");
   const [error, setError] = useState<string>("");
+  const [loading, setLoading] = useState(false);
 
 
   const [isRegister, setIsRegister] = useState(false);
@@ -114,33 +115,46 @@ export function App() {
     }
   };
 
-  const loadWaiting = async () => {
+  async function loadWaiting() {
+    setLoading(true);
     try {
       const list = await apiRequest("/games/waiting");
       setWaitingGames(list);
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  };
+  }
 
-  const loadProfile = async () => {
+  async function loadProfile() {
     const me = await apiRequest("/users/me");
     setUser(me);
-  };
+  }
 
-  const loadLeaderboard = async (page: number) => {
-    const data = await apiRequest(`/users/leaderboard?page=${page}&limit=10`);
-    setLeaderboard(data);
-  };
+  async function loadLeaderboard(page: number) {
+    setLoading(true);
+    try {
+      const data = await apiRequest(`/users/leaderboard?page=${page}&limit=10`);
+      setLeaderboard(data);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  const loadAdminGames = async (page: number) => {
+  async function loadAdminGames(page: number) {
+    setLoading(true);
     try {
       const data = await apiRequest(`/users/admin/games?page=${page}&limit=10`);
       setAdminGames(data);
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  };
+  }
 
   const createGame = async () => {
     setError("");
@@ -164,11 +178,11 @@ export function App() {
     }
   };
 
-  const refreshGame = async () => {
+  async function refreshGame() {
     if (!activeGame?.id) return;
     const game = await apiRequest(`/games/${activeGame.id}`);
     setActiveGame(game);
-  };
+  }
 
   const handleMove = (from: string, to: string, promotion?: string) => {
     setError("");
@@ -185,7 +199,12 @@ export function App() {
   };
 
   const cancelAdminGame = async (id: string) => {
-    await apiRequest(`/users/admin/games/${id}/cancel`, { method: "PATCH" });
+    setError("");
+    try {
+      await apiRequest(`/users/admin/games/${id}/cancel`, { method: "PATCH" });
+    } catch (err: any) {
+      setError(err.message);
+    }
     loadAdminGames(adminGames.page);
   };
 
@@ -365,6 +384,16 @@ export function App() {
                   </tr>
                 </thead>
                 <tbody>
+                  {loading && (
+                    <tr>
+                      <td colSpan={5} role="status">Загрузка…</td>
+                    </tr>
+                  )}
+                  {!loading && waitingGames.length === 0 && (
+                    <tr>
+                      <td colSpan={5}>Нет открытых партий — создайте свою</td>
+                    </tr>
+                  )}
                   {waitingGames.map((g) => (
                     <tr key={g.id}>
                       <td style={{ fontFamily: "monospace", color: "#bababa" }}>
@@ -555,6 +584,16 @@ export function App() {
                   </tr>
                 </thead>
                 <tbody>
+                  {loading && (
+                    <tr>
+                      <td colSpan={4} role="status">Загрузка…</td>
+                    </tr>
+                  )}
+                  {!loading && leaderboard.items.length === 0 && (
+                    <tr>
+                      <td colSpan={4}>Пока нет игроков</td>
+                    </tr>
+                  )}
                   {leaderboard.items.map((u: any, idx: number) => (
                     <tr key={u.id}>
                       <td style={{ color: "#bababa" }}>
@@ -670,6 +709,16 @@ export function App() {
                   </tr>
                 </thead>
                 <tbody>
+                  {loading && (
+                    <tr>
+                      <td colSpan={5} role="status">Загрузка…</td>
+                    </tr>
+                  )}
+                  {!loading && adminGames.items.length === 0 && (
+                    <tr>
+                      <td colSpan={5}>Партий пока нет</td>
+                    </tr>
+                  )}
                   {adminGames.items.map((g: any) => (
                     <tr key={g.id}>
                       <td style={{ fontFamily: "monospace" }}>

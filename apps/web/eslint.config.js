@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // TODO: типізувати відповіді API (спільні типи) і повернути 'error'
+      '@typescript-eslint/no-explicit-any': 'warn',
+    },
   },
 ])

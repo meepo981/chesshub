@@ -6,3 +6,12 @@ dist/
 !.env.example
 !.env.*.example
 .postman
+# Службові файли ШІ-інструментів та тимчасові файли
+.claude/
+.agents/
+.windsurf/
+AGENTS.md
+skills-lock.json
+backup.sql
+*.docx
+~$*

@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class UsersService {
@@ -16,7 +20,7 @@ export class UsersService {
           role: true,
           createdAt: true,
         },
-        orderBy: { rating: "desc" },
+        orderBy: { rating: 'desc' },
         skip,
         take: limit,
       }),
@@ -42,7 +46,7 @@ export class UsersService {
         rating: true,
         createdAt: true,
         ratingHistory: {
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: 'desc' },
           take: 20,
         },
         games: {
@@ -51,20 +55,22 @@ export class UsersService {
               include: {
                 players: {
                   include: {
-                    user: { select: { id: true, username: true, rating: true } },
+                    user: {
+                      select: { id: true, username: true, rating: true },
+                    },
                   },
                 },
               },
             },
           },
-          orderBy: { game: { createdAt: "desc" } },
+          orderBy: { game: { createdAt: 'desc' } },
           take: 20,
         },
       },
     });
 
     if (!user) {
-      throw new NotFoundException("Пользователь не найден");
+      throw new NotFoundException('Пользователь не найден');
     }
 
     return user;
@@ -81,7 +87,7 @@ export class UsersService {
             },
           },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
@@ -97,17 +103,23 @@ export class UsersService {
   }
 
   async cancelGameAdmin(gameId: string) {
-    const game = await this.prisma.game.findUnique({ where: { id: gameId } });
-    if (!game) {
-      throw new NotFoundException("Партия не найдена");
+    // Скасувати можна лише партію, що ще триває: завершену не чіпаємо.
+    const { count } = await this.prisma.game.updateMany({
+      where: { id: gameId, status: { in: ['WAITING', 'ACTIVE'] } },
+      data: { status: 'CANCELLED', finishedAt: new Date() },
+    });
+
+    if (count === 0) {
+      const exists = await this.prisma.game.findUnique({
+        where: { id: gameId },
+        select: { id: true },
+      });
+      if (!exists) {
+        throw new NotFoundException('Партію не знайдено');
+      }
+      throw new ConflictException('Партію вже завершено або скасовано');
     }
 
-    return this.prisma.game.update({
-      where: { id: gameId },
-      data: {
-        status: "CANCELLED",
-        finishedAt: new Date(),
-      },
-    });
+    return this.prisma.game.findUnique({ where: { id: gameId } });
   }
 }

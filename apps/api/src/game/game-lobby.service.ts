@@ -3,8 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
-} from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class GameLobbyService {
@@ -13,11 +13,11 @@ export class GameLobbyService {
   async createGame(userId: string) {
     return this.prisma.game.create({
       data: {
-        status: "WAITING",
+        status: 'WAITING',
         players: {
           create: {
             userId,
-            color: "WHITE",
+            color: 'WHITE',
           },
         },
       },
@@ -40,7 +40,7 @@ export class GameLobbyService {
   async getWaitingGames() {
     return this.prisma.game.findMany({
       where: {
-        status: "WAITING",
+        status: 'WAITING',
       },
       include: {
         players: {
@@ -56,7 +56,7 @@ export class GameLobbyService {
         },
       },
       orderBy: {
-        createdAt: "desc",
+        createdAt: 'desc',
       },
     });
   }
@@ -66,13 +66,13 @@ export class GameLobbyService {
       const locked = await tx.game.updateMany({
         where: {
           id: gameId,
-          status: "WAITING",
+          status: 'WAITING',
           players: {
             none: { userId },
           },
         },
         data: {
-          status: "ACTIVE",
+          status: 'ACTIVE',
           startedAt: new Date(),
         },
       });
@@ -84,19 +84,19 @@ export class GameLobbyService {
         });
 
         if (!existing) {
-          throw new NotFoundException("Партия не найдена");
+          throw new NotFoundException('Партия не найдена');
         }
         if (existing.players.some((p) => p.userId === userId)) {
-          throw new ConflictException("Вы уже находитесь в этой партии");
+          throw new ConflictException('Вы уже находитесь в этой партии');
         }
-        throw new BadRequestException("Эта партия уже началась или завершена");
+        throw new BadRequestException('Эта партия уже началась или завершена');
       }
 
       await tx.gamePlayer.create({
         data: {
           gameId,
           userId,
-          color: "BLACK",
+          color: 'BLACK',
         },
       });
 

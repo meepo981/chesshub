@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: chesshub
-      POSTGRES_PASSWORD: chesshub_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chesshub_dev}
       POSTGRES_DB: chesshub
     ports:
       - "5433:5432"
@@ -16,6 +16,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Повний стек: docker compose --profile full up --build
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://chesshub:${POSTGRES_PASSWORD:-chesshub_dev}@db:5432/chesshub?schema=public
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      PORT: 3000
+    ports:
+      - "3000:3000"
+
+  web:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
 
 volumes:
   chesshub_pgdata:
