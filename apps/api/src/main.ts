@@ -11,4 +11,4 @@ async function bootstrap() {
   console.log('ChessHub API started!');
 }
 
-bootstrap();
+void bootstrap();
