@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api:
+    name: API (Prisma, Tests, Build)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chesshub
+          POSTGRES_PASSWORD: chesshub_dev
+          POSTGRES_DB: chesshub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client & run migrations
+        env:
+          DATABASE_URL: postgresql://chesshub:chesshub_dev@localhost:5432/chesshub?schema=public
+          JWT_SECRET: ci-test-jwt-secret-key-for-automated-tests-only
+          FRONTEND_URL: http://localhost:5173
+        run: |
+          pnpm --filter api exec prisma generate
+          pnpm --filter api exec prisma migrate deploy
+
+      - name: Run API tests and build
+        env:
+          DATABASE_URL: postgresql://chesshub:chesshub_dev@localhost:5432/chesshub?schema=public
+          JWT_SECRET: ci-test-jwt-secret-key-for-automated-tests-only
+          FRONTEND_URL: http://localhost:5173
+        run: |
+          pnpm --filter api test
+          pnpm --filter api build
+
+  web:
+    name: Web (Build)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web app
+        env:
+          VITE_API_URL: http://localhost:3000
+        run: pnpm --filter web build
