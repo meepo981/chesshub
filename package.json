@@ -9,5 +9,11 @@
     "test": "pnpm --filter api test",
     "lint": "pnpm -r lint",
     "seed": "pnpm --filter api seed"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.41"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
   }
 }

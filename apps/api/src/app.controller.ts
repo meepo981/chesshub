@@ -5,7 +5,6 @@ import { PrismaService } from './prisma/prisma.service';
 export class AppController {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Перевірка працездатності: застосунок + з'єднання з БД. */
   @Get('health')
   async health() {
     await this.prisma.$queryRaw`SELECT 1`;

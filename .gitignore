@@ -6,7 +6,7 @@ dist/
 !.env.example
 !.env.*.example
 .postman
-# Службові файли ШІ-інструментів та тимчасові файли
+
 .claude/
 .agents/
 .windsurf/
@@ -16,3 +16,6 @@ backup.sql
 *.docx
 ~$*
 *.tsbuildinfo
+.gitignore
+.dockerignore
+.vscode

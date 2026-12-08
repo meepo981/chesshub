@@ -3,7 +3,7 @@ export type GameOutcome = 'WHITE_WIN' | 'BLACK_WIN' | 'DRAW';
 export const ELO_K_FACTOR = 32;
 export const MIN_RATING = 100;
 
-/** Стандартна формула Ело: нові рейтинги білих і чорних за результатом партії. */
+
 export function calculateElo(
   whiteRating: number,
   blackRating: number,
