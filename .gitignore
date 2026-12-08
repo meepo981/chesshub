@@ -1,21 +1,65 @@
+# Dependencies
 node_modules/
+.pnpm-store/
+
+# Build outputs
 dist/
-.turbo/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment variables & Secrets (НИКОГДА не коммитить)
 .env
 .env.*
 !.env.example
-!.env.*.example
-.postman
 
-.claude/
+# Database backups & local dumps
+*.sql
+!apps/api/prisma/migrations/**/*.sql
+*.dump
+*.sqlite
+*.db
+
+# Prisma generated client (генерируется при сборке через prisma generate)
+apps/api/src/generated/
+prisma/generated/
+prisma/
+
+# Logs & Runtime
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# IDE & Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# AI Assistants & Local Tooling (чтобы не засорять репо)
 .agents/
+.claude/
 .windsurf/
-AGENTS.md
+.cursor/
 skills-lock.json
-backup.sql
+AGENTS.md
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Coursework docs / local drafts (если не хочешь заливать docx в корень)
 *.docx
-~$*
-*.tsbuildinfo
-.gitignore
-.dockerignore
-.vscode
+*.pdf

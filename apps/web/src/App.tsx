@@ -198,10 +198,14 @@ export function App() {
     socketRef.current?.emit("resign", { gameId: activeGame.id });
   };
 
-  const cancelAdminGame = async (id: string) => {
+const cancelAdminGame = async (id: string) => {
     setError("");
     try {
       await apiRequest(`/users/admin/games/${id}/cancel`, { method: "PATCH" });
+      if (activeGame?.id === id) {
+        setActiveGame(null);
+        localStorage.removeItem("activeGameId");
+      }
     } catch (err: any) {
       setError(err.message);
     }
