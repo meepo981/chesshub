@@ -7,7 +7,6 @@
   "license": "UNLICENSED",
   "type": "commonjs",
   "scripts": {
-    "postinstall": "prisma generate",
     "build": "nest build",
     "seed": "tsx prisma/seed.ts",
     "deploy": "nest deploy",
