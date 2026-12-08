@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "fix/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: chesshub
+          POSTGRES_PASSWORD: chesshub_test
+          POSTGRES_DB: chesshub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chesshub -d chesshub"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://chesshub:chesshub_test@localhost:5432/chesshub?schema=public
+      JWT_SECRET: ci-only-secret-not-for-production
+      FRONTEND_URL: http://localhost:5173
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply database migrations
+        run: pnpm --filter api exec prisma migrate deploy
+
+      - name: Build API
+        run: pnpm --filter api build
+
+      - name: Lint API
+        run: pnpm --filter api lint
+
+      - name: Test API
+        run: pnpm --filter api test
+
+      - name: Run API E2E tests
+        run: pnpm --filter api test:e2e
+
+      - name: Lint frontend
+        run: pnpm --filter web lint
+
+      - name: Build frontend
+        run: pnpm --filter web build
