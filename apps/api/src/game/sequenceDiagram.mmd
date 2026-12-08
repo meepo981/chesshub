@@ -1,0 +1,14 @@
+sequenceDiagram
+    actor Client as React (ChessBoard.tsx)
+    participant GW as GameGateway (Socket.IO)
+    participant Svc as GameService (chess.js)
+    participant DB as PostgreSQL (Prisma)
+
+    Client->>GW: emit('makeMove', {gameId, from, to})
+    GW->>Svc: makeMove(gameId, dto, userId)
+    Svc->>DB: findUnique(gameId)
+    DB-->>Svc: Game (fen, version: N)
+    Svc->>Svc: chess.move() валідація
+    Svc->>DB: $transaction: updateMany(version: N -> N+1)
+    DB-->>Svc: count = 1 + Move + RatingHistory
+    GW-->>Client: broadcast('moveMade', updatedGame)

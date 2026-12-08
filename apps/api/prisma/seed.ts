@@ -2,14 +2,17 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import * as bcrypt from "bcryptjs";
+import * as bcrypt from "bcrypt";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+const BCRYPT_ROUNDS = 12;
+
 async function main() {
-  const passwordHash = await bcrypt.hash("admin123", 10);
+  const seedPassword = process.env.SEED_PASSWORD ?? "password123";
+  const passwordHash = await bcrypt.hash(seedPassword, BCRYPT_ROUNDS);
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@chesshub.com" },
@@ -25,7 +28,7 @@ async function main() {
 
   const users = [admin];
 
-  for (let i = 1; i <= 50; i++) {
+  for (let i = 1; i <= 120; i++) {
     const user = await prisma.user.upsert({
       where: { email: `player${i}@chesshub.com` },
       update: {},
@@ -40,18 +43,21 @@ async function main() {
     users.push(user);
   }
 
-  for (let i = 1; i <= 30; i++) {
+  let createdGames = 0;
+
+  for (let i = 1; i <= 100; i++) {
     const white = users[i];
     const black = users[i + 1];
     const isFinished = i <= 20;
 
     const existing = await prisma.game.findFirst({
       where: {
-        players: {
-          every: {
-            userId: { in: [white.id, black.id] },
-          },
-        },
+        AND: [
+          { players: { some: { userId: white.id, color: "WHITE" } } },
+          ...(isFinished
+            ? [{ players: { some: { userId: black.id, color: "BLACK" } } }]
+            : []),
+        ],
       },
     });
 
@@ -78,6 +84,8 @@ async function main() {
       },
     });
 
+    createdGames += 1;
+
     if (isFinished) {
       await prisma.move.createMany({
         data: [
@@ -100,6 +108,7 @@ async function main() {
               "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
           },
         ],
+        skipDuplicates: true,
       });
 
       await prisma.ratingHistory.createMany({
@@ -117,11 +126,12 @@ async function main() {
             newRating: i % 2 === 0 ? black.rating - 15 : black.rating + 15,
           },
         ],
+        skipDuplicates: true,
       });
     }
   }
 
-  console.log("Seed completed: 51 users, 30 games");
+  console.log(`Seed completed: ${users.length} users, ${createdGames} new games`);
 }
 
 main()

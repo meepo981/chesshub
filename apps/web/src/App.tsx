@@ -104,7 +104,7 @@ export function App() {
           body: JSON.stringify({ email, username, password }),
         });
       }
-      const res = await apiRequest("/auth/login", {
+      const res = await apiRequest<{ accessToken: string }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
@@ -118,7 +118,7 @@ export function App() {
   async function loadWaiting() {
     setLoading(true);
     try {
-      const list = await apiRequest("/games/waiting");
+      const list = await apiRequest<any[]>("/games/waiting");
       setWaitingGames(list);
     } catch (err: any) {
       setError(err.message);

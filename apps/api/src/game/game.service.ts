@@ -226,7 +226,7 @@ export class GameService {
 
     const player = game.players.find((p) => p.userId === userId);
     if (!player) {
-      throw new ForbiddenException('You are not a player in this game');
+      throw new NotFoundException("Game not found");
     }
 
     const result = player.color === 'WHITE' ? 'BLACK_WIN' : 'WHITE_WIN';

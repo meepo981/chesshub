@@ -1,0 +1,9 @@
+flowchart TD
+    Root["ChessHub SPA (App.tsx)"] --> Auth["Авторизация (/login, /register)"]
+    Root --> Player["Зона гравця (PLAYER)"]
+    Root --> Admin["Адмін-зона (ADMIN)"]
+    Player --> Lobby["Ігрове лоббі (WAITING)"]
+    Player --> Game["Активна партія (ChessBoard 8×8)"]
+    Player --> Leader["Таблиця лідерів (Пагінація)"]
+    Player --> Profile["Профіль та історія Ело"]
+    Admin --> AdminPanel["Адмін-панель (Управління іграми)"]

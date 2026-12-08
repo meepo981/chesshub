@@ -1,9 +1,9 @@
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
-export async function apiRequest(
+export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-): Promise<any> {
+): Promise<T> {
   const token = localStorage.getItem("token");
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
