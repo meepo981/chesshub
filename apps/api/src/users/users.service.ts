@@ -70,7 +70,7 @@ export class UsersService {
     });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
     return user;
@@ -115,9 +115,9 @@ export class UsersService {
         select: { id: true },
       });
       if (!exists) {
-        throw new NotFoundException('Партію не знайдено');
+        throw new NotFoundException('Game not found');
       }
-      throw new ConflictException('Партію вже завершено або скасовано');
+      throw new ConflictException('Game is already finished or cancelled');
     }
 
     return this.prisma.game.findUnique({ where: { id: gameId } });
