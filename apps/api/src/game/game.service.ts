@@ -23,7 +23,8 @@ export class GameService {
     });
 
     if (!player) {
-      throw new ForbiddenException('You are not a player in this game');
+      // 404, а не 403: не підтверджуємо існування чужої партії
+      throw new NotFoundException('Game not found');
     }
   }
 
@@ -80,7 +81,8 @@ export class GameService {
     const player = game.players.find((p) => p.userId === userId);
 
     if (!player) {
-      throw new ForbiddenException('You are not a player in this game');
+      // 404, а не 403: не підтверджуємо існування чужої партії
+      throw new NotFoundException('Game not found');
     }
 
     const expectedColor = chess.turn() === 'w' ? 'WHITE' : 'BLACK';
@@ -221,8 +223,8 @@ export class GameService {
     }
 
     if (game.status !== 'ACTIVE') {
-      throw new BadRequestException('Game is not active');
-    }
+    throw new ConflictException('Game is already finished');
+  }
 
     const player = game.players.find((p) => p.userId === userId);
     if (!player) {

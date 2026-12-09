@@ -2,7 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { Chess } from "chess.js";
 import { ChessBoard } from "./ChessBoard";
-import { API_URL, apiRequest } from "./api";
+import {
+  API_URL,
+  apiRequest,
+  type AccessToken,
+  type AdminGamesPage,
+  type Game,
+  type ActiveGame,
+  type GameDetail,
+  type LeaderboardPage,
+  type Profile,
+} from "./api";
 import "./App.css";
 
 
@@ -12,7 +22,7 @@ export function App() {
   const [token, setToken] = useState<string | null>(
     localStorage.getItem("token"),
   );
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<Profile | null>(null);
   const [tab, setTab] = useState<Tab>("lobby");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -24,25 +34,27 @@ export function App() {
   const [password, setPassword] = useState("");
 
 
-  const [waitingGames, setWaitingGames] = useState<any[]>([]);
-  const [activeGame, setActiveGame] = useState<any>(null);
+  const [waitingGames, setWaitingGames] = useState<Game[]>([]);
+  const [activeGame, setActiveGame] = useState<ActiveGame | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
 
-  const [leaderboard, setLeaderboard] = useState<any>({
+  const [leaderboard, setLeaderboard] = useState<LeaderboardPage>({
     items: [],
+    total: 0,
     page: 1,
     totalPages: 1,
   });
-  const [adminGames, setAdminGames] = useState<any>({
+  const [adminGames, setAdminGames] = useState<AdminGamesPage>({
     items: [],
+    total: 0,
     page: 1,
     totalPages: 1,
   });
 
   useEffect(() => {
     if (!token) return;
-    apiRequest("/users/me")
+    apiRequest<Profile>("/users/me")
       .then((me) => setUser(me))
       .catch(() => logout());
   }, [token]);
@@ -104,7 +116,7 @@ export function App() {
           body: JSON.stringify({ email, username, password }),
         });
       }
-      const res = await apiRequest<{ accessToken: string }>("/auth/login", {
+      const res = await apiRequest<AccessToken>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
@@ -118,7 +130,7 @@ export function App() {
   async function loadWaiting() {
     setLoading(true);
     try {
-      const list = await apiRequest<any[]>("/games/waiting");
+      const list = await apiRequest<Game[]>("/games/waiting");
       setWaitingGames(list);
     } catch (err: any) {
       setError(err.message);
@@ -128,14 +140,14 @@ export function App() {
   }
 
   async function loadProfile() {
-    const me = await apiRequest("/users/me");
+    const me = await apiRequest<Profile>("/users/me");
     setUser(me);
   }
 
   async function loadLeaderboard(page: number) {
     setLoading(true);
     try {
-      const data = await apiRequest(`/users/leaderboard?page=${page}&limit=10`);
+      const data = await apiRequest<LeaderboardPage>(`/users/leaderboard?page=${page}&limit=10`);
       setLeaderboard(data);
     } catch (err: any) {
       setError(err.message);
@@ -147,7 +159,7 @@ export function App() {
   async function loadAdminGames(page: number) {
     setLoading(true);
     try {
-      const data = await apiRequest(`/users/admin/games?page=${page}&limit=10`);
+      const data = await apiRequest<AdminGamesPage>(`/users/admin/games?page=${page}&limit=10`);
       setAdminGames(data);
     } catch (err: any) {
       setError(err.message);
@@ -159,7 +171,7 @@ export function App() {
   const createGame = async () => {
     setError("");
     try {
-      const game = await apiRequest("/games", { method: "POST" });
+      const game = await apiRequest<Game>("/games", { method: "POST" });
       setActiveGame(game);
       setTab("game");
     } catch (err: any) {
@@ -170,7 +182,7 @@ export function App() {
   const joinGame = async (id: string) => {
     setError("");
     try {
-      const game = await apiRequest(`/games/${id}/join`, { method: "POST" });
+      const game = await apiRequest<Game>(`/games/${id}/join`, { method: "POST" });
       setActiveGame(game);
       setTab("game");
     } catch (err: any) {
@@ -180,14 +192,14 @@ export function App() {
 
   async function refreshGame() {
     if (!activeGame?.id) return;
-    const game = await apiRequest(`/games/${activeGame.id}`);
+    const game = await apiRequest<GameDetail>(`/games/${activeGame.id}`);
     setActiveGame(game);
   }
 
   const handleMove = (from: string, to: string, promotion?: string) => {
     setError("");
     socketRef.current?.emit("makeMove", {
-      gameId: activeGame.id,
+      gameId: activeGame?.id,
       from,
       to,
       promotion,
@@ -195,7 +207,7 @@ export function App() {
   };
 
   const handleResign = () => {
-    socketRef.current?.emit("resign", { gameId: activeGame.id });
+    socketRef.current?.emit("resign", { gameId: activeGame?.id });
   };
 
 const cancelAdminGame = async (id: string) => {
@@ -290,12 +302,10 @@ const cancelAdminGame = async (id: string) => {
       : "BLACK"
     : "WHITE";
 
-  const lastMove =
-    activeGame?.moves?.length > 0
-      ? activeGame.moves[activeGame.moves.length - 1]
-      : null;
+  const moves = activeGame?.moves ?? [];
+  const lastMove = moves.length > 0 ? moves[moves.length - 1] : null;
 
-  // Group moves into pairs (1. e4 e5)
+
   const movePairs: Array<{ num: number; white?: string; black?: string }> = [];
   if (activeGame?.moves) {
     for (let i = 0; i < activeGame.moves.length; i += 2) {

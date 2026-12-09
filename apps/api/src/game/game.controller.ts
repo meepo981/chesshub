@@ -1,4 +1,11 @@
 import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { GameDetailDto, MakeMoveResultDto } from '../openapi/response.dto';
+import {
   Controller,
   Get,
   Post,
@@ -20,12 +27,15 @@ interface AuthenticatedRequest {
   };
 }
 
+@ApiTags('Game')
+@ApiBearerAuth()
 @Controller('games')
 @UseGuards(JwtAuthGuard)
 export class GameController {
   constructor(private readonly gameService: GameService) {}
 
   @Get(':id')
+  @ApiOkResponse({ type: GameDetailDto })
   getGame(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     const userId = req.user.sub ?? req.user.id;
 
@@ -37,6 +47,7 @@ export class GameController {
   }
 
   @Post(':id/moves')
+  @ApiCreatedResponse({ type: MakeMoveResultDto })
   makeMove(
     @Param('id') id: string,
     @Body() dto: MakeMoveDto,

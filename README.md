@@ -27,7 +27,7 @@ cp apps/api/.env.example apps/api/.env        # відредагуйте JWT_SEC
 docker compose up -d db                       # PostgreSQL на порту 5433
 pnpm install
 pnpm --filter api exec prisma migrate deploy  # міграції з нуля
-pnpm seed                                     # тестові дані (admin@chesshub.com / password123)
+pnpm seed                                     # тестові дані; локально admin@chesshub.com / password123, у production задайте SEED_ADMIN_PASSWORD
 pnpm dev:api                                  # http://localhost:3000
 pnpm dev:web                                  # http://localhost:5173
 ```

@@ -1,4 +1,33 @@
+import type { components } from "./api.types";
+
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
+
+type Schemas = components["schemas"];
+export type Game = Schemas["GameWithPlayersDto"];
+export type GameDetail = Schemas["GameDetailDto"];
+
+export type ActiveGame = Game & { moves?: GameDetail["moves"] };
+export type GamePlayer = Schemas["GamePlayerDto"];
+export type Profile = Schemas["ProfileDto"];
+export type LeaderboardPage = Schemas["LeaderboardPageDto"];
+export type AdminGamesPage = Schemas["AdminGamesPageDto"];
+export type MakeMoveResult = Schemas["MakeMoveResultDto"];
+export type AccessToken = Schemas["AccessTokenDto"];
+export type Problem = Schemas["Problem"];
+
+
+export class ApiError extends Error {
+  status: number;
+  problem?: Problem;
+
+  constructor(message: string, status: number, problem?: Problem) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.problem = problem;
+  }
+}
 
 export async function apiRequest<T>(
   path: string,
@@ -21,7 +50,12 @@ export async function apiRequest<T>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || "Ошибка запроса");
+    const problem = data as Partial<Problem>;
+    throw new ApiError(
+      problem.detail || (data as { message?: string }).message || "Ошибка запроса",
+      res.status,
+      problem.type ? (data as Problem) : undefined,
+    );
   }
-  return data;
+  return data as T;
 }

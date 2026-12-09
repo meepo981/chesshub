@@ -41,7 +41,7 @@ describe('ChessHub e2e', () => {
   });
 
   it('реєстрація двох гравців повертає JWT', async () => {
-    for (const name of ['white', 'black']) {
+    for (const name of ['white', 'black', 'stranger']) {
       const res = await http()
         .post('/auth/register')
         .send(creds(name))
@@ -79,6 +79,15 @@ describe('ChessHub e2e', () => {
 
     // повторне приєднання вже недоступне
     await http().post(`/games/${gameId}/join`).set(auth('white')).expect(409);
+  });
+
+  it('чужа партія: перегляд і хід стороннього -> 404 (не розкриваємо існування)', async () => {
+    await http().get(`/games/${gameId}`).set(auth('stranger')).expect(404);
+    await http()
+      .post(`/games/${gameId}/moves`)
+      .set(auth('stranger'))
+      .send({ from: 'e2', to: 'e4' })
+      .expect(404);
   });
 
   it('хід чорних поза чергою -> 403, легальний хід білих -> 201', async () => {

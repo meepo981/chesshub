@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { GameService } from './game.service';
 
@@ -51,11 +51,11 @@ describe('GameService.makeMove', () => {
     service = new GameService(prisma);
   });
 
-  it('забороняє хід користувачеві, що не є учасником партії', async () => {
+  it('чужа партія: хід від стороннього -> 404 (існування не розкривається)', async () => {
     prisma.game.findUnique.mockResolvedValue(makeGame());
     await expect(
       service.makeMove('g1', { from: 'e2', to: 'e4' }, 'stranger'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('забороняє хід поза чергою', async () => {
@@ -141,10 +141,10 @@ describe('GameService.resign / assertPlayerInGame', () => {
     service = new GameService(prisma);
   });
 
-  it('assertPlayerInGame кидає Forbidden для стороннього', async () => {
+  it('assertPlayerInGame кидає NotFound для стороннього', async () => {
     prisma.gamePlayer.findFirst.mockResolvedValue(null);
     await expect(service.assertPlayerInGame('g1', 'x')).rejects.toBeInstanceOf(
-      ForbiddenException,
+      NotFoundException,
     );
   });
 

@@ -11,16 +11,30 @@ const prisma = new PrismaClient({ adapter });
 const BCRYPT_ROUNDS = 12;
 
 async function main() {
+  const isProd = process.env.NODE_ENV === "production";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (isProd && (!adminPassword || adminPassword.length < 12)) {
+    throw new Error(
+      "У production потрібен SEED_ADMIN_PASSWORD (щонайменше 12 символів)",
+    );
+  }
+  // Лише для локальної розробки; у production сюди не потрапляємо
   const seedPassword = process.env.SEED_PASSWORD ?? "password123";
   const passwordHash = await bcrypt.hash(seedPassword, BCRYPT_ROUNDS);
+  const adminHash = adminPassword
+    ? await bcrypt.hash(adminPassword, BCRYPT_ROUNDS)
+    : passwordHash;
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@chesshub.com" },
-    update: { role: "ADMIN" },
+    // існуючому адміну пароль міняємо лише якщо SEED_ADMIN_PASSWORD задано явно
+    update: adminPassword
+      ? { role: "ADMIN", passwordHash: adminHash }
+      : { role: "ADMIN" },
     create: {
       email: "admin@chesshub.com",
       username: "admin",
-      passwordHash,
+      passwordHash: adminHash,
       role: "ADMIN",
       rating: 1800,
     },
@@ -53,9 +67,9 @@ async function main() {
     const existing = await prisma.game.findFirst({
       where: {
         AND: [
-          { players: { some: { userId: white.id, color: "WHITE" } } },
+          { players: { some: { userId: white.id, color: "WHITE" as const } } },
           ...(isFinished
-            ? [{ players: { some: { userId: black.id, color: "BLACK" } } }]
+            ? [{ players: { some: { userId: black.id, color: "BLACK" as const } } }]
             : []),
         ],
       },

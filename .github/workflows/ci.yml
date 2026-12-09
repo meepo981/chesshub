@@ -57,17 +57,30 @@ jobs:
           pnpm --filter api exec prisma generate
           pnpm --filter api exec prisma migrate deploy
 
-      - name: Run API tests and build
+      - name: Lint
+        run: pnpm --filter api lint
+
+      - name: Unit tests
         env:
           DATABASE_URL: postgresql://chesshub:chesshub_dev@localhost:5432/chesshub?schema=public
           JWT_SECRET: ci-test-jwt-secret-key-for-automated-tests-only
           FRONTEND_URL: http://localhost:5173
+        run: pnpm --filter api test
+
+      - name: E2E tests
+        env:
+          DATABASE_URL: postgresql://chesshub:chesshub_dev@localhost:5432/chesshub?schema=public
+          JWT_SECRET: ci-test-jwt-secret-key-for-automated-tests-only
+          FRONTEND_URL: http://localhost:5173
+        run: pnpm --filter api test:e2e
+
+      - name: Build and check OpenAPI spec is up to date
         run: |
-          pnpm --filter api test
-          pnpm --filter api build
+          pnpm --filter api openapi
+          git diff --exit-code docs/openapi.json
 
   web:
-    name: Web (Build)
+    name: Web (Lint, Types, Build)
     runs-on: ubuntu-latest
 
     defaults:
@@ -91,6 +104,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm --filter web lint
+
+      - name: Generated API types are up to date
+        run: |
+          pnpm --filter web gen:api
+          git diff --exit-code apps/web/src/api.types.ts
 
       - name: Build web app
         env:

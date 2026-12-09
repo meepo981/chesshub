@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "type": "commonjs",
   "scripts": {
-    "openapi" :"export",
+    "openapi": "nest build && node dist/openapi/export-openapi.js",
     "build": "nest build",
     "seed": "tsx prisma/seed.ts",
     "deploy": "nest deploy",

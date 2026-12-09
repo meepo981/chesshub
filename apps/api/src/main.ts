@@ -1,21 +1,16 @@
 import { NestFactory } from "@nestjs/core";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 import { configureApp } from "./app.setup";
+import { buildOpenApiDocument } from "./openapi/openapi";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApp(app);
 
-  const config = new DocumentBuilder()
-    .setTitle("ChessHub API")
-    .setDescription("REST API для онлайн-платформы шахмат в реальном времени")
-    .setVersion("1.0.0")
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
+  const document = buildOpenApiDocument(app);
   SwaggerModule.setup("api/docs", app, document);
 
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();
