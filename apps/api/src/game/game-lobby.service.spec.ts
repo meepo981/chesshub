@@ -68,3 +68,32 @@ describe('GameLobbyService.joinGame', () => {
     );
   });
 });
+
+describe('GameLobbyService.createGame', () => {
+  let prisma: any;
+  let service: GameLobbyService;
+
+  beforeEach(() => {
+    prisma = { game: { findFirst: vi.fn(), create: vi.fn() } };
+    service = new GameLobbyService(prisma);
+  });
+
+  it('створює нову партію, якщо власної WAITING-партії ще немає', async () => {
+    prisma.game.findFirst.mockResolvedValue(null);
+    prisma.game.create.mockResolvedValue({ id: 'g-new' });
+
+    const game = await service.createGame('u1');
+
+    expect(game).toEqual({ id: 'g-new' });
+    expect(prisma.game.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('ідемпотентність: повторний запит повертає наявну партію без дубліката', async () => {
+    prisma.game.findFirst.mockResolvedValue({ id: 'g-existing' });
+
+    const game = await service.createGame('u1');
+
+    expect(game).toEqual({ id: 'g-existing' });
+    expect(prisma.game.create).not.toHaveBeenCalled();
+  });
+});

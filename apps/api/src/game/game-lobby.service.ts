@@ -10,30 +10,37 @@ import { PrismaService } from '../prisma/prisma.service';
 export class GameLobbyService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Створення партії ідемпотентне за станом: поки у гравця є власна партія
+   * у статусі WAITING, повторний запит повертає її, а не створює дублікат.
+   */
   async createGame(userId: string) {
+    const include = {
+      players: {
+        include: {
+          user: { select: { id: true, username: true, rating: true } },
+        },
+      },
+    };
+
+    const existing = await this.prisma.game.findFirst({
+      where: {
+        status: 'WAITING',
+        players: { some: { userId, color: 'WHITE' } },
+      },
+      include,
+      orderBy: { createdAt: 'asc' },
+    });
+    if (existing) {
+      return existing;
+    }
+
     return this.prisma.game.create({
       data: {
         status: 'WAITING',
-        players: {
-          create: {
-            userId,
-            color: 'WHITE',
-          },
-        },
+        players: { create: { userId, color: 'WHITE' } },
       },
-      include: {
-        players: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                username: true,
-                rating: true,
-              },
-            },
-          },
-        },
-      },
+      include,
     });
   }
 
@@ -84,12 +91,12 @@ export class GameLobbyService {
         });
 
         if (!existing) {
-          throw new NotFoundException('Партия не найдена');
+          throw new NotFoundException('Game not found');
         }
         if (existing.players.some((p) => p.userId === userId)) {
-          throw new ConflictException('Вы уже находитесь в этой партии');
+          throw new ConflictException('You are already in this game');
         }
-        throw new BadRequestException('Эта партия уже началась или завершена');
+        throw new BadRequestException('Game has already started or finished');
       }
 
       await tx.gamePlayer.create({
