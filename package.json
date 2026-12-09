@@ -11,7 +11,7 @@
     "seed": "pnpm --filter api seed"
   },
   "devDependencies": {
-    "prisma": "^8.0.0-rc.41"
+    "prisma": "^7.10.1"
   },
   "dependencies": {
     "@prisma/client": "^7.10.1"

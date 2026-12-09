@@ -68,3 +68,6 @@ skills-lock.json
 AGENTS.md
 *.docx
 *.pdf
+# Єдиний менеджер пакетів — pnpm
+package-lock.json
+yarn.lock
