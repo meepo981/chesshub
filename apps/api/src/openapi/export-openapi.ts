@@ -5,6 +5,10 @@ import { AppModule } from '../app.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildOpenApiDocument } from './openapi';
 
+// Експорт специфікації не потребує справжніх секретів: підставляємо заглушку,
+// щоб скрипт працював локально й у CI без змінних оточення.
+process.env.JWT_SECRET ??= 'openapi-export-placeholder-not-a-secret';
+
 /** Генерує openapi.json без підключення до БД: PrismaService підміняється заглушкою. */
 async function main() {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
