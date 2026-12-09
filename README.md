@@ -49,6 +49,15 @@ pnpm --filter web lint && pnpm --filter web build
 ```
 CI (`.github/workflows/ci.yml`) запускає типи, лінтер, тести й e2e на кожен pull request.
 
+## API: контракт і конвенції
+
+- Специфікація OpenAPI 3.1: `docs/openapi.json` (оновлення: `pnpm --filter api openapi`, типи фронтенду: `pnpm --filter web gen:api`; CI перевіряє, що файли актуальні).
+- Усі помилки — `application/problem+json` (RFC 9457) зі стабільним `type`, `status`, `detail`, `instance` та `correlationId`.
+- Кожна відповідь має заголовок `x-correlation-id` (клієнтський приймається лише у форматі `[A-Za-z0-9._-]{8,64}`); логи — JSON, по одному рядку на запит.
+- Чужа партія завжди `404` (існування не розкривається); дія над неактивною партією — `409`.
+- `POST /games` ідемпотентний за станом: поки у гравця є власна партія у статусі `WAITING`, повторний запит повертає її.
+- Діаграми алгоритмів: `docs/diagrams/`.
+
 ## Резервна копія та відновлення БД
 
 ```bash

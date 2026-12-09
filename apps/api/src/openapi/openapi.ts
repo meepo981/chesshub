@@ -1,15 +1,46 @@
-import { INestApplication } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
+import { problemType } from '../common/problem-details.filter';
 
 const PROBLEM_REF = { $ref: '#/components/schemas/Problem' };
-const ERROR_CODES: Record<string, string> = {
+const ERROR_DESCRIPTIONS: Record<string, string> = {
   '400': 'Помилка валідації або порушення правил гри',
   '401': 'Відсутній або недійсний JWT',
-  '403': 'Недостатньо прав',
-  '404': 'Ресурс не знайдено',
-  '409': 'Конфлікт стану (версія, повторна дія)',
+  '403': 'Недостатньо прав або не ваш хід',
+  '404': 'Ресурс не знайдено (або недоступний користувачу)',
+  '409': 'Конфлікт стану (версія, повторна дія, партія неактивна)',
   '500': 'Внутрішня помилка сервера (без технічних деталей)',
 };
+
+/** Помилки, які операція реально може повернути (а не весь набір для всіх). */
+const OPERATION_ERRORS: Record<string, string[]> = {
+  'GET /health': ['500'],
+  'POST /auth/register': ['400', '409', '500'],
+  'POST /auth/login': ['400', '401', '500'],
+  'GET /users/me': ['401', '404', '500'],
+  'GET /users/leaderboard': ['400', '401', '500'],
+  'GET /users/admin/games': ['400', '401', '403', '500'],
+  'PATCH /users/admin/games/{id}/cancel': ['401', '403', '404', '409', '500'],
+  'POST /games': ['401', '500'],
+  'GET /games/waiting': ['401', '500'],
+  'POST /games/{id}/join': ['400', '401', '404', '409', '500'],
+  'POST /games/{id}/resign': ['401', '404', '409', '500'],
+  'GET /games/{id}': ['401', '404', '500'],
+  'POST /games/{id}/moves': ['400', '401', '403', '404', '409', '500'],
+};
+// Для нової, ще не описаної операції лишається повний набір (безпечний запасний варіант).
+const ALL_ERRORS = Object.keys(ERROR_DESCRIPTIONS);
+
+function problemExample(status: number, instance: string) {
+  return {
+    type: problemType(status),
+    title: HttpStatus[status] ?? 'ERROR',
+    status,
+    detail: status >= 500 ? 'Internal server error' : 'Опис помилки',
+    instance,
+    correlationId: '3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11',
+  };
+}
 
 /** OpenAPI 3.1: `nullable: true` замінюється на `type: [..., 'null']`. */
 function toOpenApi31(node: unknown): void {
@@ -55,13 +86,19 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       correlationId: { type: 'string' },
     },
   };
-  for (const item of Object.values(doc.paths)) {
-    for (const op of Object.values(item) as any[]) {
+  for (const [path, item] of Object.entries(doc.paths)) {
+    for (const [method, op] of Object.entries(item as Record<string, any>)) {
       if (!op || typeof op !== 'object' || !op.responses) continue;
-      for (const [code, description] of Object.entries(ERROR_CODES)) {
+      const codes = OPERATION_ERRORS[`${method.toUpperCase()} ${path}`] ?? ALL_ERRORS;
+      for (const code of codes) {
         op.responses[code] ??= {
-          description,
-          content: { 'application/problem+json': { schema: PROBLEM_REF } },
+          description: ERROR_DESCRIPTIONS[code],
+          content: {
+            'application/problem+json': {
+              schema: PROBLEM_REF,
+              example: problemExample(Number(code), path),
+            },
+          },
         };
       }
     }

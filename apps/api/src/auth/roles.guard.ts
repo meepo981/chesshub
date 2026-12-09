@@ -15,7 +15,7 @@ export class AdminGuard implements CanActivate {
     const userId = request.user?.sub ?? request.user?.id;
 
     if (!userId) {
-      throw new ForbiddenException("Доступ запрещён");
+      throw new ForbiddenException('Access denied');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -24,7 +24,7 @@ export class AdminGuard implements CanActivate {
     });
 
     if (!user || user.role !== "ADMIN") {
-      throw new ForbiddenException("Требуются права администратора");
+      throw new ForbiddenException('Administrator role required');
     }
 
     return true;

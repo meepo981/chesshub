@@ -15,7 +15,7 @@ export class JwtAuthGuard implements CanActivate {
     const authHeader = request.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      throw new UnauthorizedException("Токен не передан");
+      throw new UnauthorizedException('Token is missing');
     }
 
     const token = authHeader.split(" ")[1];
@@ -25,7 +25,7 @@ export class JwtAuthGuard implements CanActivate {
       request.user = payload;
       return true;
     } catch {
-      throw new UnauthorizedException("Недействительный токен");
+      throw new UnauthorizedException('Invalid token');
     }
   }
 }

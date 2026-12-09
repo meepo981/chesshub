@@ -73,11 +73,18 @@ describe('GameService.makeMove', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('відхиляє хід у неактивній партії', async () => {
+  it('відхиляє хід у неактивній партії -> 409', async () => {
     prisma.game.findUnique.mockResolvedValue(makeGame({ status: 'FINISHED' }));
     await expect(
       service.makeMove('g1', { from: 'e2', to: 'e4' }, 'white'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('сторонній у завершеній партії теж отримує 404, а не 409 (без витоку існування)', async () => {
+    prisma.game.findUnique.mockResolvedValue(makeGame({ status: 'FINISHED' }));
+    await expect(
+      service.makeMove('g1', { from: 'e2', to: 'e4' }, 'stranger'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('при конфлікті версій повертає ConflictException і не пише хід', async () => {
@@ -164,6 +171,21 @@ describe('GameService.resign / assertPlayerInGame', () => {
       where: { id: 'white' },
       data: { rating: 1216 },
     });
+  });
+
+  it('здача: сторонній отримує 404 навіть для завершеної/неактивної партії', async () => {
+    prisma.game.findUnique.mockResolvedValue(makeGame({ status: 'FINISHED' }));
+    await expect(service.resign('g1', 'stranger')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.game.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('здача в неактивній (не ACTIVE) партії дає Conflict для учасника', async () => {
+    prisma.game.findUnique.mockResolvedValue(makeGame({ status: 'WAITING' }));
+    await expect(service.resign('g1', 'white')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('повторна здача вже завершеної партії дає Conflict', async () => {

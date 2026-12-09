@@ -72,18 +72,19 @@ export class GameService {
       throw new NotFoundException('Game not found');
     }
 
-    if (game.status !== 'ACTIVE') {
-      throw new BadRequestException('Game is not active');
-    }
-
-    const chess = new Chess(game.fen);
-
+    // Спочатку перевіряємо участь: сторонній завжди отримує 404 незалежно від
+    // статусу партії, щоб не розкривати факт її існування.
     const player = game.players.find((p) => p.userId === userId);
 
     if (!player) {
-      // 404, а не 403: не підтверджуємо існування чужої партії
       throw new NotFoundException('Game not found');
     }
+
+    if (game.status !== 'ACTIVE') {
+      throw new ConflictException('Game is not active');
+    }
+
+    const chess = new Chess(game.fen);
 
     const expectedColor = chess.turn() === 'w' ? 'WHITE' : 'BLACK';
 
@@ -222,13 +223,14 @@ export class GameService {
       throw new NotFoundException('Game not found');
     }
 
-    if (game.status !== 'ACTIVE') {
-    throw new ConflictException('Game is already finished');
-  }
-
+    // Спочатку участь (404 для стороннього), потім стан партії (409)
     const player = game.players.find((p) => p.userId === userId);
     if (!player) {
-      throw new NotFoundException("Game not found");
+      throw new NotFoundException('Game not found');
+    }
+
+    if (game.status !== 'ACTIVE') {
+      throw new ConflictException('Game is not active');
     }
 
     const result = player.color === 'WHITE' ? 'BLACK_WIN' : 'WHITE_WIN';

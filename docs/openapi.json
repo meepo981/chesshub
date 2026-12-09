@@ -9,62 +9,20 @@
           "200": {
             "description": ""
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Відсутній або недійсний JWT",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутрішня помилка сервера (без технічних деталей)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/health",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -90,52 +48,38 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/users/me",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/users/me",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -146,6 +90,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/users/me",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -204,6 +156,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/users/leaderboard",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -214,36 +174,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/users/leaderboard",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -254,6 +192,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/users/leaderboard",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -312,6 +258,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -322,36 +276,32 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "403": {
-            "description": "Недостатньо прав",
+            "description": "Недостатньо прав або не ваш хід",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/forbidden",
+                  "title": "FORBIDDEN",
+                  "status": 403,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -362,6 +312,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/users/admin/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -401,52 +359,74 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games/{id}/cancel",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "403": {
-            "description": "Недостатньо прав",
+            "description": "Недостатньо прав або не ваш хід",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/forbidden",
+                  "title": "FORBIDDEN",
+                  "status": 403,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games/{id}/cancel",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games/{id}/cancel",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
+            "description": "Конфлікт стану (версія, повторна дія, партія неактивна)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/conflict",
+                  "title": "CONFLICT",
+                  "status": 409,
+                  "detail": "Опис помилки",
+                  "instance": "/users/admin/games/{id}/cancel",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -457,6 +437,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/users/admin/games/{id}/cancel",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -503,46 +491,32 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Відсутній або недійсний JWT",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/auth/register",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
+            "description": "Конфлікт стану (версія, повторна дія, партія неактивна)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/conflict",
+                  "title": "CONFLICT",
+                  "status": 409,
+                  "detail": "Опис помилки",
+                  "instance": "/auth/register",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -553,6 +527,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/auth/register",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -594,6 +576,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/auth/login",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -604,36 +594,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/auth/login",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -644,6 +612,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/auth/login",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -669,52 +645,20 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -725,6 +669,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -758,52 +710,20 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Ресурс не знайдено",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games/waiting",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -814,6 +734,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games/waiting",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -859,6 +787,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/join",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -869,36 +805,50 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/join",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/join",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
+            "description": "Конфлікт стану (версія, повторна дія, партія неактивна)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/conflict",
+                  "title": "CONFLICT",
+                  "status": 409,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/join",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -909,6 +859,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games/{id}/join",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -948,52 +906,56 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/resign",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/resign",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
+            "description": "Конфлікт стану (версія, повторна дія, партія неактивна)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/conflict",
+                  "title": "CONFLICT",
+                  "status": 409,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/resign",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1004,6 +966,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games/{id}/resign",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1043,52 +1013,38 @@
               }
             }
           },
-          "400": {
-            "description": "Помилка валідації або порушення правил гри",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Відсутній або недійсний JWT",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Недостатньо прав",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1099,6 +1055,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games/{id}",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1154,6 +1118,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/bad-request",
+                  "title": "BAD_REQUEST",
+                  "status": 400,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1164,36 +1136,68 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/unauthorized",
+                  "title": "UNAUTHORIZED",
+                  "status": 401,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "403": {
-            "description": "Недостатньо прав",
+            "description": "Недостатньо прав або не ваш хід",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/forbidden",
+                  "title": "FORBIDDEN",
+                  "status": 403,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "404": {
-            "description": "Ресурс не знайдено",
+            "description": "Ресурс не знайдено (або недоступний користувачу)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/not-found",
+                  "title": "NOT_FOUND",
+                  "status": 404,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
           },
           "409": {
-            "description": "Конфлікт стану (версія, повторна дія)",
+            "description": "Конфлікт стану (версія, повторна дія, партія неактивна)",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/conflict",
+                  "title": "CONFLICT",
+                  "status": 409,
+                  "detail": "Опис помилки",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }
@@ -1204,6 +1208,14 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://chesshub.app/problems/internal-error",
+                  "title": "INTERNAL_SERVER_ERROR",
+                  "status": 500,
+                  "detail": "Internal server error",
+                  "instance": "/games/{id}/moves",
+                  "correlationId": "3f6c1a52-8d0e-4b7a-9c1d-2e5b7a9f0c11"
                 }
               }
             }

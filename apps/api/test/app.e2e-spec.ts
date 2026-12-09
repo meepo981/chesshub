@@ -142,4 +142,52 @@ describe('ChessHub e2e', () => {
     expect(res.body.result).toBe('WHITE_WIN');
     await http().post(`/games/${gameId}/resign`).set(auth('black')).expect(409);
   });
+
+  it('сторонній у завершеній партії: здача і хід -> 404 (без витоку існування)', async () => {
+    await http()
+      .post(`/games/${gameId}/resign`)
+      .set(auth('stranger'))
+      .expect(404);
+    await http()
+      .post(`/games/${gameId}/moves`)
+      .set(auth('stranger'))
+      .send({ from: 'e2', to: 'e4' })
+      .expect(404);
+  });
+
+  it('хід учасника у завершеній партії -> 409', async () => {
+    await http()
+      .post(`/games/${gameId}/moves`)
+      .set(auth('white'))
+      .send({ from: 'd2', to: 'd4' })
+      .expect(409);
+  });
+
+  it('повторний POST /games ідемпотентний: повертається та сама WAITING-партія', async () => {
+    const first = await http().post('/games').set(auth('stranger')).expect(201);
+    const second = await http().post('/games').set(auth('stranger')).expect(201);
+    expect(second.body.id).toBe(first.body.id);
+  });
+
+  it('помилки у форматі problem+json з correlation ID', async () => {
+    const res = await http()
+      .get('/games/00000000-0000-0000-0000-000000000000')
+      .set(auth('stranger'))
+      .set('x-correlation-id', 'e2e-correlation-1')
+      .expect(404);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.headers['x-correlation-id']).toBe('e2e-correlation-1');
+    expect(res.body).toMatchObject({
+      status: 404,
+      correlationId: 'e2e-correlation-1',
+    });
+  });
+
+  it('небезпечний x-correlation-id замінюється на згенерований UUID', async () => {
+    const res = await http()
+      .get('/health')
+      .set('x-correlation-id', 'bad id with spaces')
+      .expect(200);
+    expect(res.headers['x-correlation-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
 });

@@ -5,6 +5,7 @@ import { ChessBoard } from "./ChessBoard";
 import {
   API_URL,
   apiRequest,
+  errorMessage,
   type AccessToken,
   type AdminGamesPage,
   type Game,
@@ -79,19 +80,19 @@ export function App() {
       socket.emit("joinGame", { gameId: activeGame.id });
     });
 
-    socket.on("moveMade", (payload: any) => {
+    socket.on("moveMade", (payload: { game?: ActiveGame }) => {
       if (payload.game) {
         setActiveGame(payload.game);
       }
     });
 
-    socket.on("gameFinished", (game: any) => {
+    socket.on("gameFinished", (game: ActiveGame) => {
       setActiveGame(game);
       loadProfile();
     });
 
-    socket.on("exception", (err: any) => {
-      setError(err.message || "Ошибка хода");
+    socket.on("exception", (err: { message?: string }) => {
+      setError(err.message || "Move failed");
     });
 
     return () => {
@@ -122,8 +123,8 @@ export function App() {
       });
       localStorage.setItem("token", res.accessToken);
       setToken(res.accessToken);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     }
   };
 
@@ -132,8 +133,8 @@ export function App() {
     try {
       const list = await apiRequest<Game[]>("/games/waiting");
       setWaitingGames(list);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -149,8 +150,8 @@ export function App() {
     try {
       const data = await apiRequest<LeaderboardPage>(`/users/leaderboard?page=${page}&limit=10`);
       setLeaderboard(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -161,8 +162,8 @@ export function App() {
     try {
       const data = await apiRequest<AdminGamesPage>(`/users/admin/games?page=${page}&limit=10`);
       setAdminGames(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -174,8 +175,8 @@ export function App() {
       const game = await apiRequest<Game>("/games", { method: "POST" });
       setActiveGame(game);
       setTab("game");
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     }
   };
 
@@ -185,8 +186,8 @@ export function App() {
       const game = await apiRequest<Game>(`/games/${id}/join`, { method: "POST" });
       setActiveGame(game);
       setTab("game");
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     }
   };
 
@@ -218,8 +219,8 @@ const cancelAdminGame = async (id: string) => {
         setActiveGame(null);
         localStorage.removeItem("activeGameId");
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errorMessage(err));
     }
     loadAdminGames(adminGames.page);
   };
@@ -286,15 +287,15 @@ const cancelAdminGame = async (id: string) => {
     );
   }
 
-  const myPlayer = activeGame?.players?.find((p: any) => p.userId === user?.id);
+  const myPlayer = activeGame?.players?.find((p) => p.userId === user?.id);
   const topPlayer =
     myPlayer?.color === "BLACK"
-      ? activeGame?.players?.find((p: any) => p.color === "WHITE")
-      : activeGame?.players?.find((p: any) => p.color === "BLACK");
+      ? activeGame?.players?.find((p) => p.color === "WHITE")
+      : activeGame?.players?.find((p) => p.color === "BLACK");
   const bottomPlayer =
     myPlayer?.color === "BLACK"
-      ? activeGame?.players?.find((p: any) => p.color === "BLACK")
-      : activeGame?.players?.find((p: any) => p.color === "WHITE");
+      ? activeGame?.players?.find((p) => p.color === "BLACK")
+      : activeGame?.players?.find((p) => p.color === "WHITE");
 
   const currentTurnColor = activeGame?.fen
     ? new Chess(activeGame.fen).turn() === "w"
@@ -608,7 +609,7 @@ const cancelAdminGame = async (id: string) => {
                       <td colSpan={4}>Пока нет игроков</td>
                     </tr>
                   )}
-                  {leaderboard.items.map((u: any, idx: number) => (
+                  {leaderboard.items.map((u, idx: number) => (
                     <tr key={u.id}>
                       <td style={{ color: "#bababa" }}>
                         {(leaderboard.page - 1) * 10 + idx + 1}
@@ -675,7 +676,7 @@ const cancelAdminGame = async (id: string) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {user.ratingHistory?.map((h: any) => {
+                  {user.ratingHistory?.map((h) => {
                     const diff = h.newRating - h.oldRating;
                     return (
                       <tr key={h.id}>
@@ -733,7 +734,7 @@ const cancelAdminGame = async (id: string) => {
                       <td colSpan={5}>Партий пока нет</td>
                     </tr>
                   )}
-                  {adminGames.items.map((g: any) => (
+                  {adminGames.items.map((g) => (
                     <tr key={g.id}>
                       <td style={{ fontFamily: "monospace" }}>
                         #{g.id.slice(0, 8)}
@@ -743,7 +744,7 @@ const cancelAdminGame = async (id: string) => {
                       </td>
                       <td>{g.result ?? "—"}</td>
                       <td>
-                        {g.players.map((p: any) => p.user.username).join(" vs ")}
+                        {g.players.map((p) => p.user.username).join(" vs ")}
                       </td>
                       <td>
                         {(g.status === "WAITING" || g.status === "ACTIVE") && (
