@@ -52,10 +52,20 @@ export async function apiRequest<T>(
   if (!res.ok) {
     const problem = data as Partial<Problem>;
     throw new ApiError(
-      problem.detail || (data as { message?: string }).message || "Ошибка запроса",
+      problem.detail || (data as { message?: string }).message || "Request failed",
       res.status,
       problem.type ? (data as Problem) : undefined,
     );
   }
   return data as T;
+}
+
+/** Безпечно дістає текст помилки з будь-якого значення, що потрапило в catch. */
+export function errorMessage(err: unknown, fallback = "Request failed"): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === "object" && err !== null && "message" in err) {
+    const m = (err as { message: unknown }).message;
+    if (typeof m === "string" && m) return m;
+  }
+  return fallback;
 }
