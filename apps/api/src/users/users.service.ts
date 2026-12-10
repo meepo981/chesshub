@@ -4,15 +4,25 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { GameStatusFilter } from './dto/admin-games-query.dto';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getLeaderboard(page = 1, limit = 10) {
+  /**
+   * Пагінація зі зміщенням (offset): обсяг даних невеликий, а інтерфейс потребує
+   * переходу на довільну сторінку. Щоб сторінки не дублювали й не пропускали
+   * записи з однаковим рейтингом, сортування завершується унікальним id.
+   */
+  async getLeaderboard(page = 1, limit = 10, search?: string) {
     const skip = (page - 1) * limit;
+    const where = search
+      ? { username: { contains: search, mode: 'insensitive' as const } }
+      : {};
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
+        where,
         select: {
           id: true,
           username: true,
@@ -20,11 +30,11 @@ export class UsersService {
           role: true,
           createdAt: true,
         },
-        orderBy: { rating: 'desc' },
+        orderBy: [{ rating: 'desc' }, { id: 'asc' }],
         skip,
         take: limit,
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({ where }),
     ]);
 
     return {
@@ -76,10 +86,12 @@ export class UsersService {
     return user;
   }
 
-  async getAllGamesAdmin(page = 1, limit = 10) {
+  async getAllGamesAdmin(page = 1, limit = 10, status?: GameStatusFilter) {
     const skip = (page - 1) * limit;
+    const where = status ? { status } : {};
     const [items, total] = await Promise.all([
       this.prisma.game.findMany({
+        where,
         include: {
           players: {
             include: {
@@ -87,11 +99,11 @@ export class UsersService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
       }),
-      this.prisma.game.count(),
+      this.prisma.game.count({ where }),
     ]);
 
     return {

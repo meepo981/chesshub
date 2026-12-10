@@ -506,6 +506,8 @@ export interface operations {
     UsersController_getLeaderboard: {
         parameters: {
             query: {
+                /** @description Пошук за частиною імені (без урахування регістру) */
+                search?: string;
                 page: number;
                 limit: number;
             };
@@ -585,6 +587,8 @@ export interface operations {
     UsersController_getAllGamesAdmin: {
         parameters: {
             query: {
+                /** @description Фільтр за статусом */
+                status?: "WAITING" | "ACTIVE" | "FINISHED" | "CANCELLED";
                 page: number;
                 limit: number;
             };

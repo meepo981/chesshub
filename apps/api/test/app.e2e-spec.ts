@@ -129,6 +129,32 @@ describe('ChessHub e2e', () => {
       .expect(200);
   });
 
+  it('лідерборд: пошук, валідація search і сторінки без дублікатів', async () => {
+    const none = await http()
+      .get('/users/leaderboard?search=zzzz-no-such-user')
+      .set(auth('white'))
+      .expect(200);
+    expect(none.body.total).toBe(0);
+    expect(none.body.items).toEqual([]);
+
+    await http()
+      .get(`/users/leaderboard?search=${'a'.repeat(31)}`)
+      .set(auth('white'))
+      .expect(400);
+
+    const p1 = await http()
+      .get('/users/leaderboard?page=1&limit=2')
+      .set(auth('white'))
+      .expect(200);
+    const p2 = await http()
+      .get('/users/leaderboard?page=2&limit=2')
+      .set(auth('white'))
+      .expect(200);
+    const ids1 = p1.body.items.map((u: { id: string }) => u.id);
+    const ids2 = p2.body.items.map((u: { id: string }) => u.id);
+    expect(ids1.filter((id: string) => ids2.includes(id))).toEqual([]);
+  });
+
   it('звичайний гравець не має доступу до адмін-маршруту -> 403', async () => {
     await http().get('/users/admin/games').set(auth('white')).expect(403);
   });
@@ -165,7 +191,10 @@ describe('ChessHub e2e', () => {
 
   it('повторний POST /games ідемпотентний: повертається та сама WAITING-партія', async () => {
     const first = await http().post('/games').set(auth('stranger')).expect(201);
-    const second = await http().post('/games').set(auth('stranger')).expect(201);
+    const second = await http()
+      .post('/games')
+      .set(auth('stranger'))
+      .expect(201);
     expect(second.body.id).toBe(first.body.id);
   });
 

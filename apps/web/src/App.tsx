@@ -46,6 +46,8 @@ export function App() {
     page: 1,
     totalPages: 1,
   });
+  const [search, setSearch] = useState("");
+  const [adminStatus, setAdminStatus] = useState("");
   const [adminGames, setAdminGames] = useState<AdminGamesPage>({
     items: [],
     total: 0,
@@ -145,10 +147,14 @@ export function App() {
     setUser(me);
   }
 
-  async function loadLeaderboard(page: number) {
+  async function loadLeaderboard(page: number, query: string = search) {
     setLoading(true);
     try {
-      const data = await apiRequest<LeaderboardPage>(`/users/leaderboard?page=${page}&limit=10`);
+      const params = new URLSearchParams({ page: String(page), limit: "10" });
+      if (query.trim()) params.set("search", query.trim());
+      const data = await apiRequest<LeaderboardPage>(
+        `/users/leaderboard?${params.toString()}`,
+      );
       setLeaderboard(data);
     } catch (err) {
       setError(errorMessage(err));
@@ -157,10 +163,14 @@ export function App() {
     }
   }
 
-  async function loadAdminGames(page: number) {
+  async function loadAdminGames(page: number, status: string = adminStatus) {
     setLoading(true);
     try {
-      const data = await apiRequest<AdminGamesPage>(`/users/admin/games?page=${page}&limit=10`);
+      const params = new URLSearchParams({ page: String(page), limit: "10" });
+      if (status) params.set("status", status);
+      const data = await apiRequest<AdminGamesPage>(
+        `/users/admin/games?${params.toString()}`,
+      );
       setAdminGames(data);
     } catch (err) {
       setError(errorMessage(err));
@@ -228,18 +238,26 @@ const cancelAdminGame = async (id: string) => {
   if (!token) {
     return (
       <div className="card auth-box">
-        <h2 style={{ marginBottom: 4 }}>
-          ♞ Chess<span style={{ color: "#629924" }}>Hub</span>
-        </h2>
+        <h1 className="auth-title">
+          ♞ Chess<span className="brand-accent">Hub</span>
+        </h1>
         <p className="auth-subtitle">
           {isRegister
             ? "Создайте аккаунт для рейтинговых онлайн-партий"
             : "Войдите в аккаунт, чтобы начать игру"}
         </p>
-        {error && <div className="error">{error}</div>}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
         <form onSubmit={handleAuth}>
-          <label className="input-label">Email</label>
+          <label className="input-label" htmlFor="auth-email">
+            Email
+          </label>
           <input
+            id="auth-email"
+            autoComplete="email"
             className="input"
             type="email"
             required
@@ -249,8 +267,12 @@ const cancelAdminGame = async (id: string) => {
           />
           {isRegister && (
             <>
-              <label className="input-label">Никнейм</label>
+              <label className="input-label" htmlFor="auth-username">
+                Никнейм
+              </label>
               <input
+                id="auth-username"
+                autoComplete="username"
                 className="input"
                 required
                 value={username}
@@ -259,8 +281,12 @@ const cancelAdminGame = async (id: string) => {
               />
             </>
           )}
-          <label className="input-label">Пароль</label>
+          <label className="input-label" htmlFor="auth-password">
+            Пароль
+          </label>
           <input
+            id="auth-password"
+            autoComplete={isRegister ? "new-password" : "current-password"}
             className="input"
             type="password"
             required
@@ -269,16 +295,14 @@ const cancelAdminGame = async (id: string) => {
             placeholder="password123"
           />
           <button
-            className="btn btn-primary"
-            style={{ width: "100%", marginTop: 4, padding: "10px" }}
+            className="btn btn-primary btn-block btn-lg"
             type="submit"
           >
             {isRegister ? "Зарегистрироваться" : "Войти в ChessHub"}
           </button>
         </form>
         <button
-          className="btn"
-          style={{ width: "100%", marginTop: 10 }}
+          className="btn btn-block mt-10"
           onClick={() => setIsRegister(!isRegister)}
         >
           {isRegister ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Регистрация"}
@@ -320,13 +344,20 @@ const cancelAdminGame = async (id: string) => {
 
   return (
     <div>
-      <nav className="navbar">
-        <div className="logo" onClick={() => setTab("lobby")}>
-          ♞ Chess<span>Hub</span>
-        </div>
+      <nav className="navbar" aria-label="Основная навигация">
+        <h1 className="logo">
+          <button
+            type="button"
+            className="logo-btn"
+            onClick={() => setTab("lobby")}
+          >
+            ♞ Chess<span>Hub</span>
+          </button>
+        </h1>
         <div className="nav-links">
           <button
             className={`btn ${tab === "lobby" ? "active-tab" : ""}`}
+            aria-current={tab === "lobby" ? "page" : undefined}
             onClick={() => setTab("lobby")}
           >
             Лобби
@@ -334,6 +365,7 @@ const cancelAdminGame = async (id: string) => {
           {activeGame && (
             <button
               className={`btn ${tab === "game" ? "active-tab" : ""}`}
+            aria-current={tab === "game" ? "page" : undefined}
               onClick={() => setTab("game")}
             >
               ⚔ Текущая партия
@@ -341,12 +373,14 @@ const cancelAdminGame = async (id: string) => {
           )}
           <button
             className={`btn ${tab === "leaderboard" ? "active-tab" : ""}`}
+            aria-current={tab === "leaderboard" ? "page" : undefined}
             onClick={() => setTab("leaderboard")}
           >
             Рейтинг
           </button>
           <button
             className={`btn ${tab === "profile" ? "active-tab" : ""}`}
+            aria-current={tab === "profile" ? "page" : undefined}
             onClick={() => setTab("profile")}
           >
             {user?.username} ({user?.rating})
@@ -354,6 +388,7 @@ const cancelAdminGame = async (id: string) => {
           {user?.role === "ADMIN" && (
             <button
               className={`btn ${tab === "admin" ? "active-tab" : ""}`}
+            aria-current={tab === "admin" ? "page" : undefined}
               onClick={() => setTab("admin")}
             >
               Админ-панель
@@ -366,18 +401,22 @@ const cancelAdminGame = async (id: string) => {
       </nav>
 
       <div className="container">
-        {error && <div className="error">{error}</div>}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
 
         {tab === "lobby" && (
           <div className="card">
             <div className="card-header">
               <div>
                 <h2>Игровое лобби</h2>
-                <p style={{ color: "#bababa", fontSize: 13.5, marginTop: 4 }}>
+                <p className="hint mt-4">
                   Присоединяйтесь к ожидающему сопернику или создайте свой вызов
                 </p>
               </div>
-              <div style={{ display: "flex", gap: 10 }}>
+              <div className="flex-gap">
                 <button className="btn" onClick={loadWaiting}>
                   ↻ Обновить
                 </button>
@@ -411,7 +450,7 @@ const cancelAdminGame = async (id: string) => {
                   )}
                   {waitingGames.map((g) => (
                     <tr key={g.id}>
-                      <td style={{ fontFamily: "monospace", color: "#bababa" }}>
+                      <td className="mono muted">
                         #{g.id.slice(0, 8)}
                       </td>
                       <td>
@@ -524,20 +563,14 @@ const cancelAdminGame = async (id: string) => {
 
             {/* Right Info & Moves Panel */}
             <div className="side-panel">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
+              <div className="row-between">
                 <h3>Партия #{activeGame.id.slice(0, 8)}</h3>
                 <span className={`badge ${activeGame.status}`}>
                   {activeGame.status}
                 </span>
               </div>
 
-              <p style={{ fontSize: 13.5, color: "#bababa" }}>
+              <p className="hint">
                 Перетащите фигуру мышкой или нажмите на неё и выберите клетку.
               </p>
 
@@ -560,7 +593,7 @@ const cancelAdminGame = async (id: string) => {
               )}
 
               <div>
-                <h4 style={{ marginBottom: 8, fontSize: 14 }}>
+                <h4 className="h-sm">
                   Нотация партии (SAN)
                 </h4>
                 <div className="moves-table">
@@ -573,7 +606,7 @@ const cancelAdminGame = async (id: string) => {
                       </div>
                     ))
                   ) : (
-                    <div style={{ color: "#888", padding: 6 }}>
+                    <div className="empty-hint">
                       Сделайте первый ход белыми...
                     </div>
                   )}
@@ -587,6 +620,30 @@ const cancelAdminGame = async (id: string) => {
           <div className="card">
             <div className="card-header">
               <h2>Таблица лидеров (Всего игроков: {leaderboard.total})</h2>
+              <form
+                className="flex-gap"
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  loadLeaderboard(1);
+                }}
+              >
+                <label className="visually-hidden" htmlFor="lb-search">
+                  Поиск игрока по нику
+                </label>
+                <input
+                  id="lb-search"
+                  className="input input-inline"
+                  type="search"
+                  maxLength={30}
+                  placeholder="Поиск по нику"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <button className="btn" type="submit">
+                  Найти
+                </button>
+              </form>
             </div>
             <div className="table-wrap">
               <table className="table">
@@ -611,7 +668,7 @@ const cancelAdminGame = async (id: string) => {
                   )}
                   {leaderboard.items.map((u, idx: number) => (
                     <tr key={u.id}>
-                      <td style={{ color: "#bababa" }}>
+                      <td className="muted">
                         {(leaderboard.page - 1) * 10 + idx + 1}
                       </td>
                       <td>
@@ -656,12 +713,12 @@ const cancelAdminGame = async (id: string) => {
             <div className="card-header">
               <h2>
                 Профиль: {user.username}{" "}
-                <span className="rating-pill" style={{ fontSize: 15 }}>
+                <span className="rating-pill rating-pill-lg">
                   {user.rating} Elo
                 </span>
               </h2>
             </div>
-            <h3 style={{ marginBottom: 12, fontSize: 16 }}>
+            <h3 className="h-md">
               История изменения рейтинга
             </h3>
             <div className="table-wrap">
@@ -680,22 +737,17 @@ const cancelAdminGame = async (id: string) => {
                     const diff = h.newRating - h.oldRating;
                     return (
                       <tr key={h.id}>
-                        <td style={{ fontFamily: "monospace" }}>
+                        <td className="mono">
                           #{h.gameId.slice(0, 8)}
                         </td>
                         <td>{h.oldRating}</td>
                         <td>
                           <b>{h.newRating}</b>
                         </td>
-                        <td
-                          style={{
-                            color: diff >= 0 ? "#9ce04b" : "#f87171",
-                            fontWeight: 700,
-                          }}
-                        >
+                        <td className={diff >= 0 ? "delta-up" : "delta-down"}>
                           {diff >= 0 ? `+${diff}` : diff}
                         </td>
-                        <td style={{ color: "#bababa" }}>
+                        <td className="muted">
                           {new Date(h.createdAt).toLocaleString()}
                         </td>
                       </tr>
@@ -711,6 +763,26 @@ const cancelAdminGame = async (id: string) => {
           <div className="card">
             <div className="card-header">
               <h2>Админ-панель — Все партии ({adminGames.total})</h2>
+              <div className="flex-gap">
+                <label className="visually-hidden" htmlFor="admin-status">
+                  Фильтр по статусу партии
+                </label>
+                <select
+                  id="admin-status"
+                  className="input input-inline"
+                  value={adminStatus}
+                  onChange={(e) => {
+                    setAdminStatus(e.target.value);
+                    loadAdminGames(1, e.target.value);
+                  }}
+                >
+                  <option value="">Все статусы</option>
+                  <option value="WAITING">WAITING</option>
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="FINISHED">FINISHED</option>
+                  <option value="CANCELLED">CANCELLED</option>
+                </select>
+              </div>
             </div>
             <div className="table-wrap">
               <table className="table">
@@ -736,7 +808,7 @@ const cancelAdminGame = async (id: string) => {
                   )}
                   {adminGames.items.map((g) => (
                     <tr key={g.id}>
-                      <td style={{ fontFamily: "monospace" }}>
+                      <td className="mono">
                         #{g.id.slice(0, 8)}
                       </td>
                       <td>

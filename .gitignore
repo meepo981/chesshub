@@ -71,3 +71,10 @@ AGENTS.md
 # Єдиний менеджер пакетів — pnpm
 package-lock.json
 yarn.lock
+
+# Локальні артефакти інструментів
+.postman/
+postman/globals/
+package-lock.json
+**/pnpm-lock.yaml
+!/pnpm-lock.yaml
