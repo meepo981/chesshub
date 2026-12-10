@@ -118,6 +118,16 @@
         "operationId": "UsersController_getLeaderboard",
         "parameters": [
           {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Пошук за частиною імені (без урахування регістру)",
+            "schema": {
+              "maxLength": 30,
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": true,
             "in": "query",
@@ -219,6 +229,21 @@
       "get": {
         "operationId": "UsersController_getAllGamesAdmin",
         "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Фільтр за статусом",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WAITING",
+                "ACTIVE",
+                "FINISHED",
+                "CANCELLED"
+              ]
+            }
+          },
           {
             "name": "page",
             "required": true,

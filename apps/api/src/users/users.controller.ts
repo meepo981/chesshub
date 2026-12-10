@@ -17,7 +17,8 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AdminGuard } from '../auth/roles.guard';
 import { UsersService } from './users.service';
-import { PaginationQueryDto } from '../common/pagination-query.dto';
+import { LeaderboardQueryDto } from './dto/leaderboard-query.dto';
+import { AdminGamesQueryDto } from './dto/admin-games-query.dto';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -34,15 +35,23 @@ export class UsersController {
 
   @Get('leaderboard')
   @ApiOkResponse({ type: LeaderboardPageDto })
-  getLeaderboard(@Query() query: PaginationQueryDto) {
-    return this.usersService.getLeaderboard(query.page, query.limit);
+  getLeaderboard(@Query() query: LeaderboardQueryDto) {
+    return this.usersService.getLeaderboard(
+      query.page,
+      query.limit,
+      query.search,
+    );
   }
 
   @Get('admin/games')
   @ApiOkResponse({ type: AdminGamesPageDto })
   @UseGuards(AdminGuard)
-  getAllGamesAdmin(@Query() query: PaginationQueryDto) {
-    return this.usersService.getAllGamesAdmin(query.page, query.limit);
+  getAllGamesAdmin(@Query() query: AdminGamesQueryDto) {
+    return this.usersService.getAllGamesAdmin(
+      query.page,
+      query.limit,
+      query.status,
+    );
   }
 
   @Patch('admin/games/:id/cancel')

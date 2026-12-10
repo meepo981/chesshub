@@ -163,6 +163,29 @@ interface Props {
   onMove: (from: string, to: string, promotion?: string) => void;
 }
 
+const PIECE_NAMES: Record<string, { name: string; feminine: boolean }> = {
+  p: { name: "пешка", feminine: true },
+  n: { name: "конь", feminine: false },
+  b: { name: "слон", feminine: false },
+  r: { name: "ладья", feminine: true },
+  q: { name: "ферзь", feminine: false },
+  k: { name: "король", feminine: false },
+};
+
+/** Текстовое описание клетки для скринридеров, например «e4, белая пешка». */
+function squareLabel(
+  sq: string,
+  cell: { type: string; color: string } | null,
+): string {
+  if (!cell) return `${sq}, пусто`;
+  const piece = PIECE_NAMES[cell.type];
+  const white = cell.color === "w";
+  const color = piece.feminine
+    ? white ? "белая" : "чёрная"
+    : white ? "белый" : "чёрный";
+  return `${sq}, ${color} ${piece.name}`;
+}
+
 export function ChessBoard({
   fen,
   playerColor,
@@ -261,7 +284,7 @@ export function ChessBoard({
 
   return (
     <div className="board-wrapper">
-      <div className="board-grid">
+      <div className="board-grid" role="group" aria-label="Шахова дошка">
         {ranks.map((rIdx) =>
           files.map((file, fIdx) => {
             const rankNum = rIdx + 1;
@@ -282,7 +305,17 @@ export function ChessBoard({
             return (
               <div
                 key={sq}
+                role="button"
+                tabIndex={0}
+                aria-label={squareLabel(sq, cell)}
+                aria-pressed={isSelected}
                 onClick={() => handleSquareClick(sq)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSquareClick(sq);
+                  }
+                }}
                 onDragOver={(e) => {
                   if (isTarget) {
                     e.preventDefault();
