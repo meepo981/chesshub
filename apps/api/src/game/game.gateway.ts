@@ -66,6 +66,11 @@ export class GameGateway implements OnGatewayConnection {
     }
   }
 
+  /** Повідомляє гравців у кімнаті, що суперник приєднався і партія почалася. */
+  notifyGameStarted(gameId: string, game: unknown) {
+    this.server.to(gameId).emit('gameStarted', game);
+  }
+
   @SubscribeMessage('joinGame')
   async handleJoinGame(
     @MessageBody() data: GameIdDto,

@@ -926,7 +926,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GameDto"
+                  "$ref": "#/components/schemas/GameDetailDto"
                 }
               }
             }

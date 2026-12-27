@@ -17,6 +17,17 @@ import {
 import "./App.css";
 
 
+const STATUS_ORDER = ["WAITING", "ACTIVE", "FINISHED", "CANCELLED"];
+
+/** Не дає застарілій HTTP-відповіді перезаписати новіший стан із WebSocket. */
+function newerGame(prev: ActiveGame | null, next: ActiveGame): ActiveGame {
+  if (!prev || prev.id !== next.id) return next;
+  const byStatus =
+    STATUS_ORDER.indexOf(next.status) - STATUS_ORDER.indexOf(prev.status);
+  if (byStatus !== 0) return byStatus > 0 ? next : prev;
+  return next.version >= prev.version ? next : prev;
+}
+
 type Tab = "lobby" | "game" | "leaderboard" | "profile" | "admin";
 
 export function App() {
@@ -80,6 +91,15 @@ export function App() {
 
     socket.on("connect", () => {
       socket.emit("joinGame", { gameId: activeGame.id });
+    });
+
+    // Кімнату підключено: дочитуємо стан, що міг змінитися до підписки
+    socket.on("joinedGame", () => {
+      void refreshGame(activeGame.id);
+    });
+
+    socket.on("gameStarted", (game: ActiveGame) => {
+      setActiveGame((prev) => newerGame(prev, game));
     });
 
     socket.on("moveMade", (payload: { game?: ActiveGame }) => {
@@ -201,10 +221,13 @@ export function App() {
     }
   };
 
-  async function refreshGame() {
-    if (!activeGame?.id) return;
-    const game = await apiRequest<GameDetail>(`/games/${activeGame.id}`);
-    setActiveGame(game);
+  async function refreshGame(id: string) {
+    try {
+      const game = await apiRequest<GameDetail>(`/games/${id}`);
+      setActiveGame((prev) => (prev?.id === id ? newerGame(prev, game) : prev));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }
 
   const handleMove = (from: string, to: string, promotion?: string) => {
@@ -575,7 +598,10 @@ const cancelAdminGame = async (id: string) => {
               </p>
 
               {activeGame.status === "WAITING" && (
-                <button className="btn btn-primary" onClick={refreshGame}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => refreshGame(activeGame.id)}
+                >
                   ↻ Проверить подключение соперника
                 </button>
               )}

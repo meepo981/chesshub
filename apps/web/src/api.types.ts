@@ -1206,7 +1206,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GameDto"];
+                    "application/json": components["schemas"]["GameDetailDto"];
                 };
             };
             /** @description Відсутній або недійсний JWT */

@@ -166,6 +166,8 @@ describe('ChessHub e2e', () => {
       .expect(201);
     expect(res.body.status).toBe('FINISHED');
     expect(res.body.result).toBe('WHITE_WIN');
+    // список ходів має лишатися у відповіді, щоб не зникала нотація
+    expect(res.body.moves.map((m: any) => m.san)).toEqual(['e4']);
     await http().post(`/games/${gameId}/resign`).set(auth('black')).expect(409);
   });
 
