@@ -52,7 +52,7 @@ export async function apiRequest<T>(
   if (!res.ok) {
     const problem = data as Partial<Problem>;
     throw new ApiError(
-      problem.detail || (data as { message?: string }).message || "Request failed",
+      problem.detail || (data as { message?: string }).message || "Помилка запиту",
       res.status,
       problem.type ? (data as Problem) : undefined,
     );
@@ -60,12 +60,31 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+/** Переклад повідомлень API; невідомі тексти показуємо без змін. */
+const API_MESSAGES: Record<string, string> = {
+  "Not your turn": "Зараз хід суперника",
+  "Invalid chess move": "Такий хід неможливий",
+  "Illegal chess move": "Такий хід неможливий",
+  "Concurrent move detected, try again": "Хід уже зроблено, спробуйте ще раз",
+  "Game is not active": "Партія не активна",
+  "Game not found": "Партію не знайдено",
+  "Game already finished": "Партію вже завершено",
+  "Game has already started or finished": "Партія вже почалася або завершена",
+  "Game is already finished or cancelled": "Партію вже завершено або скасовано",
+  "You are already in this game": "Ви вже берете участь у цій партії",
+  "Access denied": "Доступ заборонено",
+  "Administrator role required": "Потрібні права адміністратора",
+  "Failed to fetch": "Сервер недоступний, спробуйте пізніше",
+};
+
+const translate = (message: string) => API_MESSAGES[message] ?? message;
+
 /** Безпечно дістає текст помилки з будь-якого значення, що потрапило в catch. */
-export function errorMessage(err: unknown, fallback = "Request failed"): string {
-  if (err instanceof Error && err.message) return err.message;
+export function errorMessage(err: unknown, fallback = "Помилка запиту"): string {
+  if (err instanceof Error && err.message) return translate(err.message);
   if (typeof err === "object" && err !== null && "message" in err) {
     const m = (err as { message: unknown }).message;
-    if (typeof m === "string" && m) return m;
+    if (typeof m === "string" && m) return translate(m);
   }
   return fallback;
 }
