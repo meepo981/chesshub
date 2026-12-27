@@ -17,6 +17,30 @@ import {
 import "./App.css";
 
 
+const STATUS_LABELS: Record<string, string> = {
+  WAITING: "Очікування",
+  ACTIVE: "Триває",
+  FINISHED: "Завершено",
+  CANCELLED: "Скасовано",
+};
+
+const RESULT_LABELS: Record<string, string> = {
+  WHITE_WIN: "Перемога білих",
+  BLACK_WIN: "Перемога чорних",
+  DRAW: "Нічия",
+};
+
+const STATUS_ORDER = ["WAITING", "ACTIVE", "FINISHED", "CANCELLED"];
+
+/** Не дає застарілій HTTP-відповіді перезаписати новіший стан із WebSocket. */
+function newerGame(prev: ActiveGame | null, next: ActiveGame): ActiveGame {
+  if (!prev || prev.id !== next.id) return next;
+  const byStatus =
+    STATUS_ORDER.indexOf(next.status) - STATUS_ORDER.indexOf(prev.status);
+  if (byStatus !== 0) return byStatus > 0 ? next : prev;
+  return next.version >= prev.version ? next : prev;
+}
+
 type Tab = "lobby" | "game" | "leaderboard" | "profile" | "admin";
 
 export function App() {
@@ -82,6 +106,15 @@ export function App() {
       socket.emit("joinGame", { gameId: activeGame.id });
     });
 
+    // Кімнату підключено: дочитуємо стан, що міг змінитися до підписки
+    socket.on("joinedGame", () => {
+      void refreshGame(activeGame.id);
+    });
+
+    socket.on("gameStarted", (game: ActiveGame) => {
+      setActiveGame((prev) => newerGame(prev, game));
+    });
+
     socket.on("moveMade", (payload: { game?: ActiveGame }) => {
       if (payload.game) {
         setActiveGame(payload.game);
@@ -94,7 +127,7 @@ export function App() {
     });
 
     socket.on("exception", (err: { message?: string }) => {
-      setError(err.message || "Move failed");
+      setError(errorMessage(err, "Не вдалося виконати хід"));
     });
 
     return () => {
@@ -201,10 +234,13 @@ export function App() {
     }
   };
 
-  async function refreshGame() {
-    if (!activeGame?.id) return;
-    const game = await apiRequest<GameDetail>(`/games/${activeGame.id}`);
-    setActiveGame(game);
+  async function refreshGame(id: string) {
+    try {
+      const game = await apiRequest<GameDetail>(`/games/${id}`);
+      setActiveGame((prev) => (prev?.id === id ? newerGame(prev, game) : prev));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }
 
   const handleMove = (from: string, to: string, promotion?: string) => {
@@ -243,8 +279,8 @@ const cancelAdminGame = async (id: string) => {
         </h1>
         <p className="auth-subtitle">
           {isRegister
-            ? "Создайте аккаунт для рейтинговых онлайн-партий"
-            : "Войдите в аккаунт, чтобы начать игру"}
+            ? "Створіть акаунт для рейтингових онлайн-партій"
+            : "Увійдіть в акаунт, щоб почати гру"}
         </p>
         {error && (
           <div className="error" role="alert">
@@ -268,7 +304,7 @@ const cancelAdminGame = async (id: string) => {
           {isRegister && (
             <>
               <label className="input-label" htmlFor="auth-username">
-                Никнейм
+                Нікнейм
               </label>
               <input
                 id="auth-username"
@@ -298,14 +334,14 @@ const cancelAdminGame = async (id: string) => {
             className="btn btn-primary btn-block btn-lg"
             type="submit"
           >
-            {isRegister ? "Зарегистрироваться" : "Войти в ChessHub"}
+            {isRegister ? "Зареєструватися" : "Увійти в ChessHub"}
           </button>
         </form>
         <button
           className="btn btn-block mt-10"
           onClick={() => setIsRegister(!isRegister)}
         >
-          {isRegister ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Регистрация"}
+          {isRegister ? "Вже є акаунт? Увійти" : "Немає акаунта? Реєстрація"}
         </button>
       </div>
     );
@@ -344,7 +380,7 @@ const cancelAdminGame = async (id: string) => {
 
   return (
     <div>
-      <nav className="navbar" aria-label="Основная навигация">
+      <nav className="navbar" aria-label="Основна навігація">
         <h1 className="logo">
           <button
             type="button"
@@ -360,7 +396,7 @@ const cancelAdminGame = async (id: string) => {
             aria-current={tab === "lobby" ? "page" : undefined}
             onClick={() => setTab("lobby")}
           >
-            Лобби
+            Лобі
           </button>
           {activeGame && (
             <button
@@ -368,7 +404,7 @@ const cancelAdminGame = async (id: string) => {
             aria-current={tab === "game" ? "page" : undefined}
               onClick={() => setTab("game")}
             >
-              ⚔ Текущая партия
+              ⚔ Поточна партія
             </button>
           )}
           <button
@@ -391,11 +427,11 @@ const cancelAdminGame = async (id: string) => {
             aria-current={tab === "admin" ? "page" : undefined}
               onClick={() => setTab("admin")}
             >
-              Админ-панель
+              Адмін-панель
             </button>
           )}
           <button className="btn btn-danger" onClick={logout}>
-            Выйти
+            Вийти
           </button>
         </div>
       </nav>
@@ -411,17 +447,17 @@ const cancelAdminGame = async (id: string) => {
           <div className="card">
             <div className="card-header">
               <div>
-                <h2>Игровое лобби</h2>
+                <h2>Ігрове лобі</h2>
                 <p className="hint mt-4">
-                  Присоединяйтесь к ожидающему сопернику или создайте свой вызов
+                  Приєднуйтеся до суперника, який чекає, або створіть власну партію
                 </p>
               </div>
               <div className="flex-gap">
                 <button className="btn" onClick={loadWaiting}>
-                  ↻ Обновить
+                  ↻ Оновити
                 </button>
                 <button className="btn btn-primary" onClick={createGame}>
-                  + Создать партию
+                  + Створити партію
                 </button>
               </div>
             </div>
@@ -430,22 +466,22 @@ const cancelAdminGame = async (id: string) => {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>ID партии</th>
-                    <th>Создатель (Белые)</th>
+                    <th>ID партії</th>
+                    <th>Творець (білі)</th>
                     <th>Рейтинг</th>
                     <th>Статус</th>
-                    <th>Действие</th>
+                    <th>Дія</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan={5} role="status">Загрузка…</td>
+                      <td colSpan={5} role="status">Завантаження…</td>
                     </tr>
                   )}
                   {!loading && waitingGames.length === 0 && (
                     <tr>
-                      <td colSpan={5}>Нет открытых партий — создайте свою</td>
+                      <td colSpan={5}>Немає відкритих партій — створіть свою</td>
                     </tr>
                   )}
                   {waitingGames.map((g) => (
@@ -462,7 +498,7 @@ const cancelAdminGame = async (id: string) => {
                         </span>
                       </td>
                       <td>
-                        <span className={`badge ${g.status}`}>{g.status}</span>
+                        <span className={`badge ${g.status}`}>{STATUS_LABELS[g.status] ?? g.status}</span>
                       </td>
                       <td>
                         {g.players[0]?.userId !== user?.id ? (
@@ -470,7 +506,7 @@ const cancelAdminGame = async (id: string) => {
                             className="btn btn-primary"
                             onClick={() => joinGame(g.id)}
                           >
-                            Играть (Чёрные)
+                            Грати (чорні)
                           </button>
                         ) : (
                           <button
@@ -480,7 +516,7 @@ const cancelAdminGame = async (id: string) => {
                               setTab("game");
                             }}
                           >
-                            Открыть доску
+                            Відкрити дошку
                           </button>
                         )}
                       </td>
@@ -512,7 +548,7 @@ const cancelAdminGame = async (id: string) => {
                     }`}
                   />
                   <span>
-                    {topPlayer?.user?.username ?? "Ожидание соперника..."}
+                    {topPlayer?.user?.username ?? "Очікування суперника…"}
                   </span>
                   {topPlayer?.user?.rating && (
                     <span className="rating-pill">
@@ -522,7 +558,7 @@ const cancelAdminGame = async (id: string) => {
                 </div>
                 {activeGame.status === "ACTIVE" &&
                   topPlayer?.color === currentTurnColor && (
-                    <span className="turn-tag">● Ход соперника</span>
+                    <span className="turn-tag">● Хід суперника</span>
                   )}
               </div>
 
@@ -547,7 +583,7 @@ const cancelAdminGame = async (id: string) => {
                   <span
                     className={`color-dot ${bottomPlayer?.color ?? "WHITE"}`}
                   />
-                  <span>{bottomPlayer?.user?.username ?? "Белые"}</span>
+                  <span>{bottomPlayer?.user?.username ?? "Білі"}</span>
                   {bottomPlayer?.user?.rating && (
                     <span className="rating-pill">
                       {bottomPlayer.user.rating}
@@ -556,7 +592,7 @@ const cancelAdminGame = async (id: string) => {
                 </div>
                 {activeGame.status === "ACTIVE" &&
                   bottomPlayer?.color === currentTurnColor && (
-                    <span className="turn-tag">● Ваш ход</span>
+                    <span className="turn-tag">● Ваш хід</span>
                   )}
               </div>
             </div>
@@ -564,37 +600,40 @@ const cancelAdminGame = async (id: string) => {
             {/* Right Info & Moves Panel */}
             <div className="side-panel">
               <div className="row-between">
-                <h3>Партия #{activeGame.id.slice(0, 8)}</h3>
+                <h3>Партія #{activeGame.id.slice(0, 8)}</h3>
                 <span className={`badge ${activeGame.status}`}>
-                  {activeGame.status}
+                  {STATUS_LABELS[activeGame.status] ?? activeGame.status}
                 </span>
               </div>
 
               <p className="hint">
-                Перетащите фигуру мышкой или нажмите на неё и выберите клетку.
+                Перетягніть фігуру мишкою або натисніть на неї й виберіть клітинку.
               </p>
 
               {activeGame.status === "WAITING" && (
-                <button className="btn btn-primary" onClick={refreshGame}>
-                  ↻ Проверить подключение соперника
+                <button
+                  className="btn btn-primary"
+                  onClick={() => refreshGame(activeGame.id)}
+                >
+                  ↻ Перевірити підключення суперника
                 </button>
               )}
 
               {activeGame.status === "ACTIVE" && myPlayer && (
                 <button className="btn btn-danger" onClick={handleResign}>
-                  🏳 Сдаться
+                  🏳 Здатися
                 </button>
               )}
 
               {activeGame.result && (
                 <div className="result-banner">
-                  Партия завершена: <b>{activeGame.result}</b>
+                  Партію завершено: <b>{RESULT_LABELS[activeGame.result] ?? activeGame.result}</b>
                 </div>
               )}
 
               <div>
                 <h4 className="h-sm">
-                  Нотация партии (SAN)
+                  Нотація партії (SAN)
                 </h4>
                 <div className="moves-table">
                   {movePairs.length ? (
@@ -607,7 +646,7 @@ const cancelAdminGame = async (id: string) => {
                     ))
                   ) : (
                     <div className="empty-hint">
-                      Сделайте первый ход белыми...
+                      Ходів ще немає. Починають білі.
                     </div>
                   )}
                 </div>
@@ -619,7 +658,7 @@ const cancelAdminGame = async (id: string) => {
         {tab === "leaderboard" && (
           <div className="card">
             <div className="card-header">
-              <h2>Таблица лидеров (Всего игроков: {leaderboard.total})</h2>
+              <h2>Таблиця лідерів (усього гравців: {leaderboard.total})</h2>
               <form
                 className="flex-gap"
                 role="search"
@@ -629,19 +668,19 @@ const cancelAdminGame = async (id: string) => {
                 }}
               >
                 <label className="visually-hidden" htmlFor="lb-search">
-                  Поиск игрока по нику
+                  Пошук гравця за нікнеймом
                 </label>
                 <input
                   id="lb-search"
                   className="input input-inline"
                   type="search"
                   maxLength={30}
-                  placeholder="Поиск по нику"
+                  placeholder="Пошук за нікнеймом"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 <button className="btn" type="submit">
-                  Найти
+                  Знайти
                 </button>
               </form>
             </div>
@@ -650,20 +689,20 @@ const cancelAdminGame = async (id: string) => {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Игрок</th>
+                    <th>Гравець</th>
                     <th>Роль</th>
-                    <th>Рейтинг Эло</th>
+                    <th>Рейтинг Ело</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan={4} role="status">Загрузка…</td>
+                      <td colSpan={4} role="status">Завантаження…</td>
                     </tr>
                   )}
                   {!loading && leaderboard.items.length === 0 && (
                     <tr>
-                      <td colSpan={4}>Пока нет игроков</td>
+                      <td colSpan={4}>Гравців поки немає</td>
                     </tr>
                   )}
                   {leaderboard.items.map((u, idx: number) => (
@@ -694,7 +733,7 @@ const cancelAdminGame = async (id: string) => {
                 ← Назад
               </button>
               <span>
-                Страница <b>{leaderboard.page}</b> из{" "}
+                Сторінка <b>{leaderboard.page}</b> із{" "}
                 <b>{leaderboard.totalPages}</b>
               </span>
               <button
@@ -702,7 +741,7 @@ const cancelAdminGame = async (id: string) => {
                 disabled={leaderboard.page >= leaderboard.totalPages}
                 onClick={() => loadLeaderboard(leaderboard.page + 1)}
               >
-                Вперёд →
+                Вперед →
               </button>
             </div>
           </div>
@@ -712,23 +751,23 @@ const cancelAdminGame = async (id: string) => {
           <div className="card">
             <div className="card-header">
               <h2>
-                Профиль: {user.username}{" "}
+                Профіль: {user.username}{" "}
                 <span className="rating-pill rating-pill-lg">
-                  {user.rating} Elo
+                  {user.rating} Ело
                 </span>
               </h2>
             </div>
             <h3 className="h-md">
-              История изменения рейтинга
+              Історія зміни рейтингу
             </h3>
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Партия</th>
-                    <th>Было</th>
+                    <th>Партія</th>
+                    <th>Було</th>
                     <th>Стало</th>
-                    <th>Изменение</th>
+                    <th>Зміна</th>
                     <th>Дата</th>
                   </tr>
                 </thead>
@@ -748,7 +787,7 @@ const cancelAdminGame = async (id: string) => {
                           {diff >= 0 ? `+${diff}` : diff}
                         </td>
                         <td className="muted">
-                          {new Date(h.createdAt).toLocaleString()}
+                          {new Date(h.createdAt).toLocaleString("uk-UA")}
                         </td>
                       </tr>
                     );
@@ -762,10 +801,10 @@ const cancelAdminGame = async (id: string) => {
         {tab === "admin" && (
           <div className="card">
             <div className="card-header">
-              <h2>Админ-панель — Все партии ({adminGames.total})</h2>
+              <h2>Адмін-панель — Усі партії ({adminGames.total})</h2>
               <div className="flex-gap">
                 <label className="visually-hidden" htmlFor="admin-status">
-                  Фильтр по статусу партии
+                  Фільтр за статусом партії
                 </label>
                 <select
                   id="admin-status"
@@ -776,11 +815,11 @@ const cancelAdminGame = async (id: string) => {
                     loadAdminGames(1, e.target.value);
                   }}
                 >
-                  <option value="">Все статусы</option>
-                  <option value="WAITING">WAITING</option>
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="FINISHED">FINISHED</option>
-                  <option value="CANCELLED">CANCELLED</option>
+                  <option value="">Усі статуси</option>
+                  <option value="WAITING">{STATUS_LABELS.WAITING}</option>
+                  <option value="ACTIVE">{STATUS_LABELS.ACTIVE}</option>
+                  <option value="FINISHED">{STATUS_LABELS.FINISHED}</option>
+                  <option value="CANCELLED">{STATUS_LABELS.CANCELLED}</option>
                 </select>
               </div>
             </div>
@@ -791,19 +830,19 @@ const cancelAdminGame = async (id: string) => {
                     <th>ID</th>
                     <th>Статус</th>
                     <th>Результат</th>
-                    <th>Игроки</th>
-                    <th>Управление</th>
+                    <th>Гравці</th>
+                    <th>Керування</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan={5} role="status">Загрузка…</td>
+                      <td colSpan={5} role="status">Завантаження…</td>
                     </tr>
                   )}
                   {!loading && adminGames.items.length === 0 && (
                     <tr>
-                      <td colSpan={5}>Партий пока нет</td>
+                      <td colSpan={5}>Партій поки немає</td>
                     </tr>
                   )}
                   {adminGames.items.map((g) => (
@@ -812,11 +851,11 @@ const cancelAdminGame = async (id: string) => {
                         #{g.id.slice(0, 8)}
                       </td>
                       <td>
-                        <span className={`badge ${g.status}`}>{g.status}</span>
+                        <span className={`badge ${g.status}`}>{STATUS_LABELS[g.status] ?? g.status}</span>
                       </td>
-                      <td>{g.result ?? "—"}</td>
+                      <td>{g.result ? (RESULT_LABELS[g.result] ?? g.result) : "—"}</td>
                       <td>
-                        {g.players.map((p) => p.user.username).join(" vs ")}
+                        {g.players.map((p) => p.user.username).join(" — ")}
                       </td>
                       <td>
                         {(g.status === "WAITING" || g.status === "ACTIVE") && (
@@ -824,7 +863,7 @@ const cancelAdminGame = async (id: string) => {
                             className="btn btn-danger"
                             onClick={() => cancelAdminGame(g.id)}
                           >
-                            Отменить
+                            Скасувати
                           </button>
                         )}
                       </td>
@@ -842,7 +881,7 @@ const cancelAdminGame = async (id: string) => {
                 ← Назад
               </button>
               <span>
-                Страница <b>{adminGames.page}</b> из{" "}
+                Сторінка <b>{adminGames.page}</b> із{" "}
                 <b>{adminGames.totalPages}</b>
               </span>
               <button
@@ -850,7 +889,7 @@ const cancelAdminGame = async (id: string) => {
                 disabled={adminGames.page >= adminGames.totalPages}
                 onClick={() => loadAdminGames(adminGames.page + 1)}
               >
-                Вперёд →
+                Вперед →
               </button>
             </div>
           </div>

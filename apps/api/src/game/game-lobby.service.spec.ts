@@ -74,7 +74,11 @@ describe('GameLobbyService.createGame', () => {
   let service: GameLobbyService;
 
   beforeEach(() => {
-    prisma = { game: { findFirst: vi.fn(), create: vi.fn() } };
+    prisma = {
+      game: { findFirst: vi.fn(), create: vi.fn() },
+      $queryRaw: vi.fn(),
+    };
+    prisma.$transaction = vi.fn(async (cb: any) => cb(prisma));
     service = new GameLobbyService(prisma);
   });
 
@@ -86,6 +90,17 @@ describe('GameLobbyService.createGame', () => {
 
     expect(game).toEqual({ id: 'g-new' });
     expect(prisma.game.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('блокує рядок гравця до перевірки наявної партії', async () => {
+    prisma.game.findFirst.mockResolvedValue(null);
+
+    await service.createGame('u1');
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.game.findFirst.mock.invocationCallOrder[0],
+    );
   });
 
   it('ідемпотентність: повторний запит повертає наявну партію без дубліката', async () => {

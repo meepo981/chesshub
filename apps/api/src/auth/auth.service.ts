@@ -43,7 +43,7 @@ export class AuthService {
 
     if (existing) {
       throw new ConflictException(
-        "Email или никнейм уже занят",
+        "Email або нікнейм уже зайнято",
       );
     }
 
@@ -70,7 +70,7 @@ export class AuthService {
         error.code === "P2002"
       ) {
         throw new ConflictException(
-          "Email или никнейм уже занят",
+          "Email або нікнейм уже зайнято",
         );
       }
       throw error;
@@ -88,7 +88,7 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException(
-        "Неверный email или пароль",
+        "Неправильний email або пароль",
       );
     }
 
@@ -99,7 +99,7 @@ export class AuthService {
 
     if (!valid) {
       throw new UnauthorizedException(
-        "Неверный email или пароль",
+        "Неправильний email або пароль",
       );
     }
 

@@ -294,6 +294,7 @@ export class GameService {
               user: { select: { id: true, username: true, rating: true } },
             },
           },
+          moves: { orderBy: { moveNumber: 'asc' } },
         },
       });
     });

@@ -11,8 +11,12 @@ export class GameLobbyService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Створення партії ідемпотентне за станом: поки у гравця є власна партія
-   * у статусі WAITING, повторний запит повертає її, а не створює дублікат.
+   * Створення партії ідемпотентне: поки у гравця є власна партія у статусі
+   * WAITING, повторний запит повертає її, а не створює дублікат.
+   *
+   * Перевірка й створення виконуються в одній транзакції з блокуванням рядка
+   * гравця (FOR UPDATE), тому одночасні запити одного гравця стають у чергу,
+   * і другий уже бачить партію, створену першим.
    */
   async createGame(userId: string) {
     const include = {
@@ -23,24 +27,28 @@ export class GameLobbyService {
       },
     };
 
-    const existing = await this.prisma.game.findFirst({
-      where: {
-        status: 'WAITING',
-        players: { some: { userId, color: 'WHITE' } },
-      },
-      include,
-      orderBy: { createdAt: 'asc' },
-    });
-    if (existing) {
-      return existing;
-    }
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
 
-    return this.prisma.game.create({
-      data: {
-        status: 'WAITING',
-        players: { create: { userId, color: 'WHITE' } },
-      },
-      include,
+      const existing = await tx.game.findFirst({
+        where: {
+          status: 'WAITING',
+          players: { some: { userId, color: 'WHITE' } },
+        },
+        include,
+        orderBy: { createdAt: 'asc' },
+      });
+      if (existing) {
+        return existing;
+      }
+
+      return tx.game.create({
+        data: {
+          status: 'WAITING',
+          players: { create: { userId, color: 'WHITE' } },
+        },
+        include,
+      });
     });
   }
 

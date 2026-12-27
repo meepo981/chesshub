@@ -166,6 +166,8 @@ describe('ChessHub e2e', () => {
       .expect(201);
     expect(res.body.status).toBe('FINISHED');
     expect(res.body.result).toBe('WHITE_WIN');
+    // список ходів має лишатися у відповіді, щоб не зникала нотація
+    expect(res.body.moves.map((m: any) => m.san)).toEqual(['e4']);
     await http().post(`/games/${gameId}/resign`).set(auth('black')).expect(409);
   });
 
@@ -196,6 +198,15 @@ describe('ChessHub e2e', () => {
       .set(auth('stranger'))
       .expect(201);
     expect(second.body.id).toBe(first.body.id);
+  });
+
+  it('одночасні POST /games створюють лише одну WAITING-партію', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        http().post('/games').set(auth('black')).expect(201),
+      ),
+    );
+    expect(new Set(responses.map((r) => r.body.id)).size).toBe(1);
   });
 
   it('помилки у форматі problem+json з correlation ID', async () => {

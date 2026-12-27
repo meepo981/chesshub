@@ -164,25 +164,25 @@ interface Props {
 }
 
 const PIECE_NAMES: Record<string, { name: string; feminine: boolean }> = {
-  p: { name: "пешка", feminine: true },
-  n: { name: "конь", feminine: false },
+  p: { name: "пішак", feminine: false },
+  n: { name: "кінь", feminine: false },
   b: { name: "слон", feminine: false },
-  r: { name: "ладья", feminine: true },
+  r: { name: "тура", feminine: true },
   q: { name: "ферзь", feminine: false },
   k: { name: "король", feminine: false },
 };
 
-/** Текстовое описание клетки для скринридеров, например «e4, белая пешка». */
+/** Текстовий опис клітинки для скринрідерів, наприклад «e4, білий пішак». */
 function squareLabel(
   sq: string,
   cell: { type: string; color: string } | null,
 ): string {
-  if (!cell) return `${sq}, пусто`;
+  if (!cell) return `${sq}, порожньо`;
   const piece = PIECE_NAMES[cell.type];
   const white = cell.color === "w";
   const color = piece.feminine
-    ? white ? "белая" : "чёрная"
-    : white ? "белый" : "чёрный";
+    ? white ? "біла" : "чорна"
+    : white ? "білий" : "чорний";
   return `${sq}, ${color} ${piece.name}`;
 }
 
