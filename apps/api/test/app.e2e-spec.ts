@@ -198,6 +198,15 @@ describe('ChessHub e2e', () => {
     expect(second.body.id).toBe(first.body.id);
   });
 
+  it('одночасні POST /games створюють лише одну WAITING-партію', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        http().post('/games').set(auth('black')).expect(201),
+      ),
+    );
+    expect(new Set(responses.map((r) => r.body.id)).size).toBe(1);
+  });
+
   it('помилки у форматі problem+json з correlation ID', async () => {
     const res = await http()
       .get('/games/00000000-0000-0000-0000-000000000000')
